@@ -1,5 +1,5 @@
 /*
-  Dark theme for the Delta Green Agent sheet.
+  Dark and light themes for the Delta Green Agent sheet.
 
   Every rule sits inside ".deltagreen.agent-sheet", which matches only the Agent
   sheet window. NPC, vehicle and item sheets are not affected.
@@ -9,7 +9,7 @@
 */
 
 .deltagreen.agent-sheet {
-  /* ---- Palette. To change the look, start here. ---- */
+  /* ---- Dark palette, the default. To change the look, start here. ---- */
 
   /* var(--a, b) means "use --a if it exists, otherwise b". Carolingian UI sets
      --color-highlights to your accent color. The green is used without it. */
@@ -21,6 +21,17 @@
   --form104-text-muted: #9a97a8;
   --form104-line: rgba(255, 255, 255, 0.12);
   --form104-danger: #ff8a8a;
+
+  /* ---- Light palette. scripts/main.js adds "theme-light" to the sheet. ---- */
+
+  &.theme-light {
+    --form104-background: #e2e8e9;
+    --form104-field: #cbd0d1;
+    --form104-text: #1b1820;
+    --form104-text-muted: #5c5964;
+    --form104-line: rgba(0, 0, 0, 0.25);
+    --form104-danger: #a01212;
+  }
 
   /* Delta Green's own color variables, pointed at the palette above. */
   --dg-ink: var(--form104-text);
@@ -145,9 +156,10 @@
     border-bottom-color: var(--form104-line);
   }
 
+  /* Mixing in the text color keeps the accent readable on both backgrounds. */
   .rollable:hover,
   .rollable:focus {
-    color: var(--form104-accent);
+    color: color-mix(in srgb, var(--form104-accent) 60%, var(--form104-text));
     text-shadow: none;
   }
 
@@ -167,5 +179,17 @@
   &.custom-skills-edit-mode .custom-skills-edit-toggle {
     border-color: var(--form104-accent);
     background: var(--form104-accent-soft);
+  }
+
+  /* Numbers changed by an active effect. Delta Green's red and green are made for
+     dark fields. The ":not" skips inputs that Delta Green hides on purpose. */
+  &.theme-light .ae-mod-decrease:not(.ae-input-host input) {
+    color: var(--form104-danger);
+    -webkit-text-fill-color: currentcolor;
+  }
+
+  &.theme-light .ae-mod-increase:not(.ae-input-host input) {
+    color: #00591a;
+    -webkit-text-fill-color: currentcolor;
   }
 }

@@ -1,13 +1,15 @@
 # DG Form 104
 
 A Foundry VTT module for the Delta Green system. It gives the
-Agent sheet a dark theme that matches [Carolingian UI](https://github.com/crlngn/crlngn-ui).
+Agent sheet dark and light themes that match [Carolingian UI](https://github.com/crlngn/crlngn-ui).
+The sun or moon icon in the sheet's title bar switches between them.
 Carolingian UI is optional. When it is active, the sheet uses its accent color and font.
 
 | File | Purpose |
 | --- | --- |
 | `module.json` | The manifest. Tells Foundry the module's id, compatibility and which files to load. |
-| `styles/agent-sheet.css` | The theme. The colors are at the top. |
+| `styles/agent-sheet.css` | The look. Both sets of colors are at the top. |
+| `scripts/main.js` | The title bar icon, and remembering which theme each player chose. |
 
 ## Install for development (Windows)
 
@@ -23,15 +25,16 @@ The folder must be named `dg-form-104`, the same as the `id` in `module.json`.
 
 1. Restart Foundry, then launch a Delta Green test world as Gamemaster.
 2. Open **Manage Modules** from the game settings sidebar, tick **DG Form 104** and save.
-3. After the reload, open an Agent. The sheet should be dark.
+3. After the reload, open an Agent. The sheet should be dark, with a sun icon in its title bar.
 
 ## Making changes
 
-- After editing `styles/agent-sheet.css`, press F5 in the world.
+- After editing the CSS or JavaScript, press F5 in the world.
 - After editing `module.json`, return to setup and relaunch the world. Restart Foundry if the change does not show.
 
 ## Version 1 scope
 
 - Agent sheet only. NPC, vehicle and item sheets and dialogs keep their usual look.
-- Dark mode only.
-- CSS only: no scripts, no build step, and no changes to layout, rules or saved data.
+- Dark and light modes. Each player's choice is saved in their own browser.
+- One CSS file and one small script, with no build step.
+- No changes to layout, rules or character data.
