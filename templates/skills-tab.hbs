@@ -110,10 +110,10 @@
             {{#each actor.system.sortedSkills as |skill|}}
             <a class="form104-skill {{if_gt skill.proficiency 0 'rollable' 'not-rollable'}}"
               data-action="roll" data-rolltype="skill" data-key="{{skill.key}}" data-tooltip="{{skill.tooltip}}">
+              {{#if skill.failure}}<i class="fas fa-circle form104-failed" aria-label="Failed this session"></i>{{/if}}
               <span class="form104-skill-name">
                 {{~#if (eq skill.skillKind "typed")}}{{skill.displayLabel}}{{else}}{{localizeWithFallback (concat "DG.Skills." skill.key) skill.label}}{{/if~}}
               </span>
-              {{#if skill.failure}}<i class="fas fa-circle form104-failed" aria-label="Failed this session"></i>{{/if}}
               <span class="{{skill.rollTargetDisplayClass}}">{{skill.proficiency}}</span>
             </a>
             {{/each}}

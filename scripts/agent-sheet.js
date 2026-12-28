@@ -17,7 +17,7 @@ class Form104AgentSheet extends DGAgentSheet {
   // Foundry merges these with Delta Green's options.
   static DEFAULT_OPTIONS = {
     classes: ["form104-sheet"],
-    position: { width: 1000, height: 540 },
+    position: { width: 1000, height: 460 },
     actions: { form104EditSkills: Form104AgentSheet.openSkillEditor },
   };
 
