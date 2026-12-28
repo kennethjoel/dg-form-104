@@ -1,0 +1,11 @@
+{{!-- Everything below the header. Only the Skills tab is ours, the rest is Delta Green's. --}}
+<div class="right-bar">
+  {{#unless actor.limited}}
+  {{> "modules/dg-form-104/templates/skills-tab.hbs"}}
+  {{/unless}}
+  {{> "systems/deltagreen/templates/actor/parts/combat-tab-agent.html"}}
+  {{> "systems/deltagreen/templates/actor/parts/gear-tab-agent.html"}}
+  {{> "systems/deltagreen/templates/actor/parts/motivations-tab-agent.html"}}
+  {{> "systems/deltagreen/templates/actor/parts/personal-tab-agent.html"}}
+  {{> "systems/deltagreen/templates/actor/parts/effects-tab.html"}}
+</div>

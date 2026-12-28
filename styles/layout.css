@@ -1,0 +1,464 @@
+/*
+  Where things sit on the rearranged Agent sheet and in its edit window.
+  Colors come from the palettes at the top of agent-sheet.css.
+
+  The selectors start with ".deltagreen.agent-sheet" as well, because CSS lets the
+  more specific rule win and these must win over the ones in agent-sheet.css.
+*/
+
+/* ---- Shared pieces ---- */
+
+.deltagreen.agent-sheet.form104-sheet,
+.deltagreen.agent-sheet.form104-editor {
+  .form104-heading {
+    margin: 0;
+    border: none;
+    color: var(--form104-text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .form104-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .form104-actions .action-pill {
+    margin: 0;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+}
+
+/* ---- The sheet ---- */
+
+.deltagreen.agent-sheet.form104-sheet {
+  /* One column: tabs, then the header row, then the tab's content. */
+  .window-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .window-content > nav.sheet-tabs { grid-area: 1 / 1; }
+  .window-content > [data-application-part="leftBar"] { grid-area: 2 / 1; }
+  .window-content > [data-application-part="rightBar"] { grid-area: 3 / 1; }
+
+  /* Tabs as separate pills. */
+  .window-content > nav.sheet-tabs {
+    gap: 12px;
+    height: auto;
+  }
+
+  .window-content .tabs [data-action="tab"] {
+    flex: 0 1 120px;
+    height: 28px;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid var(--form104-line);
+    border-radius: 14px;
+    font-size: 12px;
+    line-height: 26px;
+  }
+
+  .window-content .tabs [data-action="tab"].active {
+    border-color: var(--form104-accent);
+    box-shadow: none;
+  }
+
+  /* A box with its name on top, used for statistics, attributes and so on. */
+  .form104-box {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--form104-line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .form104-box-label {
+    padding: 4px;
+    border-bottom: 1px solid var(--form104-line);
+    background: var(--form104-field);
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .form104-box-value {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  /* Inputs look like plain numbers until the pointer is over them. */
+  .form104-box-value input {
+    --input-background-color: transparent;
+    --input-border-color: transparent;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-size: 20px;
+    text-align: center;
+  }
+
+  .form104-box-value input:hover,
+  .form104-box-value input:focus {
+    --input-background-color: var(--form104-field);
+  }
+
+  .form104-box-value .ae-input-host {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ---- Header row ---- */
+
+  .form104-header {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 4fr) minmax(0, 3fr) 150px;
+    gap: 14px;
+    height: 72px;
+  }
+
+  .form104-portrait {
+    width: 72px;
+    height: 72px;
+    border: 1px solid var(--form104-line);
+    border-radius: 4px;
+    object-fit: cover;
+    object-position: top;
+    cursor: pointer;
+  }
+
+  .form104-field {
+    display: flex;
+    border: 1px solid var(--form104-line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  /* The name of the field, turned sideways. */
+  .form104-field-label {
+    padding: 4px;
+    border-right: 1px solid var(--form104-line);
+    background: var(--form104-field);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    text-transform: uppercase;
+    transform: rotate(180deg);
+    writing-mode: vertical-rl;
+  }
+
+  .form104-field input {
+    --input-background-color: transparent;
+    --input-border-color: transparent;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0 12px;
+    font-size: 18px;
+  }
+
+  .form104-breaking-point .form104-box-value {
+    padding-right: 8px;
+  }
+
+  /* ---- Skills tab ---- */
+
+  .tab.skills.active {
+    padding: 0;
+    border: none;
+  }
+
+  /* Statistics, attributes and training side by side, with a row of buttons below. */
+  .form104-columns {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 12px 22px;
+    min-height: 0;
+  }
+
+  .form104-columns > section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .form104-columns > .form104-actions {
+    grid-column: 1 / 3;
+  }
+
+  .form104-statistics-grid,
+  .form104-attributes-grid {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    min-height: 0;
+  }
+
+  /* Current value on the left, maximum on the right. */
+  .form104-split > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* Delta Green puts a slash between the two. The line replaces it. */
+  .form104-split > span {
+    display: none;
+  }
+
+  .form104-split .max-resource-value {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    height: 100%;
+    border: none;
+    border-left: 1px solid var(--form104-line);
+    border-radius: 0;
+    background: none;
+    color: var(--form104-text-muted);
+    font-size: 20px;
+  }
+
+  .form104-adaptations {
+    flex: none;
+    margin-top: 2px;
+  }
+
+  .form104-adaptation {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    min-height: 34px;
+    font-size: 12px;
+  }
+
+  .form104-adaptation + .form104-adaptation {
+    border-top: 1px solid var(--form104-line);
+  }
+
+  .form104-adaptation label {
+    text-align: center;
+  }
+
+  .form104-adaptation > span {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    gap: 4px;
+    padding-left: 12px;
+    border-left: 1px solid var(--form104-line);
+  }
+
+  /* ---- Skill list ---- */
+
+  .form104-skills {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .form104-skills-header {
+    display: flex;
+    gap: 10px;
+    padding: 4px 12px;
+    text-align: left;
+  }
+
+  .form104-skills-header > :first-child {
+    flex: 1;
+  }
+
+  .form104-skill-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .form104-skill-list h4 {
+    margin: 10px 12px 2px;
+    border: none;
+    color: var(--form104-text-muted);
+    font-family: inherit;
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+
+  .form104-skill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+
+  .form104-skill:hover {
+    background: var(--form104-accent-soft);
+  }
+
+  .form104-skill-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .form104-failed {
+    color: var(--form104-danger);
+    font-size: 7px;
+  }
+
+  /* Rows hidden by the search box, and headings with no rows left under them. */
+  .form104-skill[hidden],
+  .form104-skill-group:not(:has(.form104-skill:not([hidden]))),
+  .form104-skill-list:has(.form104-skill:not([hidden])) .form104-no-match {
+    display: none;
+  }
+
+  .form104-no-match {
+    margin: 12px;
+    color: var(--form104-text-muted);
+    text-align: center;
+  }
+
+  /* ---- Search box and buttons ---- */
+
+  .form104-training-tools {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .form104-search {
+    position: relative;
+    flex: 1;
+  }
+
+  .form104-search input {
+    width: 100%;
+    height: 30px;
+    padding: 0 32px 0 14px;
+    border-radius: 15px;
+  }
+
+  .form104-search i {
+    position: absolute;
+    top: 9px;
+    right: 12px;
+    color: var(--form104-text-muted);
+    font-size: 12px;
+    pointer-events: none;
+  }
+
+  .form104-improve {
+    font-size: 22px;
+  }
+
+  .form104-improve:hover,
+  .form104-skills-header a:hover {
+    color: var(--form104-accent);
+  }
+
+  .form104-penalty {
+    color: var(--form104-danger);
+  }
+
+  .form104-actions label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+  }
+
+  .form104-actions input[type="number"] {
+    width: 48px;
+    height: 24px;
+    padding: 0 4px;
+    text-align: center;
+  }
+}
+
+/* ---- The edit window ---- */
+
+.deltagreen.agent-sheet.form104-editor {
+  /* Undo the two columns that Delta Green gives every Agent sheet. */
+  .window-content {
+    display: block;
+    padding: 12px;
+    overflow: hidden;
+  }
+
+  .form104-editor-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+  }
+
+  .form104-editor-body p {
+    margin: 0;
+    color: var(--form104-text-muted);
+    font-size: 12px;
+  }
+
+  .form104-editor-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .form104-editor-grid {
+    margin-bottom: 14px;
+    columns: 2;
+    column-gap: 20px;
+  }
+
+  .form104-editor-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 2px 4px;
+    border-bottom: 1px solid var(--form104-line);
+    break-inside: avoid;
+    font-size: 13px;
+  }
+
+  .form104-editor-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .form104-editor-row input[type="number"] {
+    flex: none;
+    width: 52px;
+    height: 26px;
+    padding: 0 4px;
+    text-align: center;
+  }
+
+  .form104-editor-row input[type="checkbox"] {
+    flex: none;
+  }
+}

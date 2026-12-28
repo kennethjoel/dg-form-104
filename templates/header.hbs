@@ -1,0 +1,31 @@
+{{!-- The row under the tabs. It stays in place on every tab. --}}
+<div class="form104-header">
+  <img class="form104-portrait" src="{{actor.img}}" alt="{{actor.name}}" data-action="editImage" data-edit="img">
+
+  <div class="form104-field">
+    <span class="form104-field-label">Name</span>
+    <input type="text" name="name" value="{{actor.name}}" aria-label="Name">
+  </div>
+
+  <div class="form104-field">
+    <span class="form104-field-label">Job</span>
+    {{> "systems/deltagreen/templates/actor/partials/profession-subname.html"}}
+  </div>
+
+  {{#unless actor.limited}}
+  <div class="form104-box form104-breaking-point">
+    <label class="form104-box-label" data-tooltip="{{localize 'DG.Mental.Tooltip.BreakingPoint'}}">Breaking Point</label>
+    <div class="form104-box-value">
+      {{#if hideBreakingPoint}}
+      <span>???</span>
+      {{else}}
+      <input type="text" class="centered" name="system.sanity.currentBreakingPoint"
+        value="{{actor.system.sanity.currentBreakingPoint}}" data-dtype="Number" aria-label="Breaking Point">
+      {{#if canEdit}}
+      <a class="fas fa-rotate" data-action="resetBreakingPoint" data-tooltip="{{localize 'DG.Mental.Reset'}}"></a>
+      {{/if}}
+      {{/if}}
+    </div>
+  </div>
+  {{/unless}}
+</div>

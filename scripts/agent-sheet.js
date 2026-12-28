@@ -1,0 +1,162 @@
+// The rearranged Agent sheet, and the window for editing skills.
+//
+// Both build on Delta Green's own sheet. Rolling, resting, improving skills and
+// saving are still Delta Green's code. This file only changes which HTML is shown
+// and adds the search box and the edit window.
+
+// Delta Green does not offer its sheet class to modules, so it is imported by file
+// path. If a Delta Green update moves this file, only this script stops working:
+// Agents fall back to the original sheet and main.js still themes it.
+import DGAgentSheet from "../../../systems/deltagreen/module/sheets/agent-sheet.js";
+
+const TEMPLATES = "modules/dg-form-104/templates";
+const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
+// "extends" means: everything DGAgentSheet does, except what is changed below.
+class Form104AgentSheet extends DGAgentSheet {
+  // Foundry merges these with Delta Green's options.
+  static DEFAULT_OPTIONS = {
+    classes: ["form104-sheet"],
+    position: { width: 1000, height: 540 },
+    actions: { form104EditSkills: Form104AgentSheet.openSkillEditor },
+  };
+
+  // The sheet is drawn in three parts. The names must stay the same as Delta
+  // Green's, because its code looks them up. Here "leftBar" is the row with the
+  // portrait and name, and "rightBar" is everything below it.
+  static PARTS = {
+    tabs: DGAgentSheet.PARTS.tabs,
+    leftBar: {
+      template: `${TEMPLATES}/header.hbs`,
+      templates: DGAgentSheet.PARTS.leftBar.templates,
+    },
+    rightBar: {
+      template: `${TEMPLATES}/body.hbs`,
+      // Templates used inside this one. Foundry needs them listed to load them.
+      templates: [...DGAgentSheet.PARTS.rightBar.templates, `${TEMPLATES}/skills-tab.hbs`],
+      // Keeps the scroll position when the sheet redraws after a change.
+      scrollable: [".form104-skill-list"],
+    },
+  };
+
+  // Kept here because the search box itself is replaced each time the sheet redraws.
+  searchText = "";
+
+  // Collects the values that the templates can use.
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    context.canEdit = this.isEditable;
+    // Follow the system setting that hides Sanity from players.
+    context.hideBreakingPoint = context.keepSanityPrivate && !game.user.isGM;
+    return context;
+  }
+
+  // Runs each time the sheet is drawn.
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+
+    // Delta Green can remove tooltips, depending on a system setting. This one
+    // explains an icon without a label, so it is added afterwards.
+    const improve = this.element.querySelector(".form104-improve");
+    if (improve) {
+      improve.dataset.tooltip =
+        "<strong>Apply Skill Improvements</strong><br>Use at the end of a session. " +
+        "Raises every skill marked as failed, then clears the marks. " +
+        "You can review the list before anything changes.";
+    }
+
+    const search = this.element.querySelector(".form104-search input");
+    if (!search) return;
+    search.disabled = false; // Players who can only view the sheet can still search.
+    search.value = this.searchText;
+    search.addEventListener("input", () => {
+      this.searchText = search.value;
+      this.filterSkills();
+    });
+    // The sheet saves on every "change" and on Enter. Searching changes nothing.
+    search.addEventListener("change", (event) => event.stopPropagation());
+    search.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") event.preventDefault();
+    });
+    this.filterSkills();
+  }
+
+  // Hides rows that do not match. The sheet is not redrawn, so typing stays fast.
+  filterSkills() {
+    const text = this.searchText.trim().toLowerCase();
+    for (const row of this.element.querySelectorAll(".form104-skill")) {
+      const name = row.querySelector(".form104-skill-name").textContent;
+      row.hidden = !name.toLowerCase().includes(text);
+    }
+  }
+
+  // Foundry calls actions with "this" set to the sheet, even though they are static.
+  static openSkillEditor() {
+    this.skillEditor ??= new Form104SkillEditor({ document: this.actor });
+    this.skillEditor.render({ force: true });
+  }
+}
+
+// The window behind the pencil icon. DocumentSheetV2 saves each field to the Agent
+// by its "name", and redraws the window when the Agent changes.
+class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    // "agent-sheet" makes the theme in styles/agent-sheet.css apply here too.
+    classes: ["deltagreen", "agent-sheet", "form104-editor"],
+    position: { width: 640, height: 640 },
+    window: { resizable: true },
+    sheetConfig: false,
+    form: { submitOnChange: true },
+    actions: {
+      typedSkillAction: Form104SkillEditor.runSheetAction,
+      specialTrainingAction: Form104SkillEditor.runSheetAction,
+      openStatsEdit: Form104SkillEditor.runSheetAction,
+    },
+  };
+
+  static PARTS = {
+    editor: { template: `${TEMPLATES}/skill-editor.hbs`, scrollable: [".form104-editor-list"] },
+  };
+
+  get title() {
+    return `Edit Skills & Training: ${this.document.name}`;
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const actor = this.document;
+
+    // Delta Green's sheet already knows how to name and sort these.
+    actor.sheet._sortSkills();
+    context.skills = actor.system.sortedSkills.map((skill) => {
+      const group = skill.skillKind === "typed" ? "typedSkills" : "skills";
+      // "_source" is the saved value, before any active effects change it.
+      const saved = actor._source.system[group]?.[skill.key]?.proficiency;
+      return {
+        ...skill,
+        path: `system.${group}.${skill.key}`,
+        isTyped: skill.skillKind === "typed",
+        value: skill.isCalculatedValue ? skill.proficiency : (saved ?? skill.proficiency),
+      };
+    });
+    context.trainings = actor.sheet._prepareSpecialTrainingBlocks();
+    return context;
+  }
+
+  // Hands a click over to the same action on Delta Green's sheet.
+  static runSheetAction(event, target) {
+    const { sheet } = this.document;
+    return sheet.options.actions[target.dataset.action].call(sheet, event, target);
+  }
+}
+
+// Offer the sheet to Foundry and use it by default for Agents. The original stays
+// available from the sheet's three-dot menu, under the sheet configuration.
+Hooks.once("init", () => {
+  foundry.documents.collections.Actors.registerSheet("dg-form-104", Form104AgentSheet, {
+    types: ["agent"],
+    makeDefault: true,
+    themes: null,
+    label: "DG Form 104 Agent Sheet",
+  });
+});

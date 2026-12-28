@@ -1,8 +1,8 @@
 {
   "id": "dg-form-104",
   "title": "DG Form 104",
-  "description": "Dark and light themes for the Delta Green Agent sheet, styled to sit alongside Carolingian UI.",
-  "version": "0.2.0",
+  "description": "A rearranged Delta Green Agent sheet with dark and light themes, styled to sit alongside Carolingian UI.",
+  "version": "0.3.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
@@ -11,7 +11,7 @@
   "relationships": {
     "systems": [{ "id": "deltagreen", "type": "system" }]
   },
-  "esmodules": ["scripts/main.js"],
-  "styles": ["styles/agent-sheet.css"],
+  "esmodules": ["scripts/main.js", "scripts/agent-sheet.js"],
+  "styles": ["styles/agent-sheet.css", "styles/layout.css"],
   "url": "https://github.com/kennethjoel/dg-form-104"
 }
