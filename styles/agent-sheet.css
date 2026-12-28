@@ -1,0 +1,195 @@
+/*
+  Dark and light themes for the Delta Green Agent sheet.
+
+  Every rule sits inside ".deltagreen.agent-sheet", which matches only the Agent
+  sheet window. NPC, vehicle and item sheets are not affected.
+
+  Foundry loads module styles after system styles, so these rules win over Delta
+  Green's without "!important".
+*/
+
+.deltagreen.agent-sheet {
+  /* ---- Dark palette, the default. To change the look, start here. ---- */
+
+  /* var(--a, b) means "use --a if it exists, otherwise b". Carolingian UI sets
+     --color-highlights to your accent color. The green is used without it. */
+  --form104-accent: var(--color-highlights, #7da63f);
+  --form104-accent-soft: color-mix(in srgb, var(--form104-accent) 25%, transparent);
+  --form104-background: #0b0a13;
+  --form104-field: #1d1b28;
+  --form104-text: #eceaf2;
+  --form104-text-muted: #9a97a8;
+  --form104-line: rgba(255, 255, 255, 0.12);
+  --form104-danger: #ff8a8a;
+
+  /* ---- Light palette. scripts/main.js adds "theme-light" to the sheet. ---- */
+
+  &.theme-light {
+    --form104-background: #e2e8e9;
+    --form104-field: #cbd0d1;
+    --form104-text: #1b1820;
+    --form104-text-muted: #5c5964;
+    --form104-line: rgba(0, 0, 0, 0.25);
+    --form104-danger: #a01212;
+  }
+
+  /* Delta Green's own color variables, pointed at the palette above. */
+  --dg-ink: var(--form104-text);
+  --dg-on-dark: var(--form104-text);
+  --dg-border-grey: var(--form104-line);
+  --dg-agent-list-row-border: 1px solid var(--form104-line);
+
+  /* ---- Window ---- */
+
+  .window-content {
+    color: var(--form104-text);
+
+    /* Delta Green forces its paper image with "!important". An inset shadow is
+       painted on top of a background image, so this one covers the paper. */
+    box-shadow: inset 0 0 0 100vmax var(--form104-background);
+  }
+
+  /* The font is forced on .window-content too, so set it on the children.
+     Foundry and Carolingian UI both keep the interface font in --font-primary. */
+  .window-content > * {
+    font-family: var(--font-primary, sans-serif);
+  }
+
+  /* Only variables here. Delta Green colors some inputs to show a state, such as
+     a reached breaking point, and setting "color" directly would hide that. */
+  input:not([type="checkbox"]),
+  textarea {
+    --input-background-color: var(--form104-field);
+    --input-border-color: var(--form104-line);
+    --input-text-color: var(--form104-text);
+  }
+
+  /* ---- Tabs ---- */
+
+  .window-content .tabs [data-action="tab"] {
+    margin-left: 0;
+    border: none;
+    border-radius: 3px 3px 0 0;
+    box-shadow: none;
+    background: transparent;
+    color: var(--form104-text-muted);
+  }
+
+  .window-content .tabs [data-action="tab"]:hover {
+    color: var(--form104-text);
+  }
+
+  .window-content .tabs [data-action="tab"].active {
+    background: var(--form104-accent-soft);
+    box-shadow: inset 0 -2px var(--form104-accent);
+    color: var(--form104-text);
+  }
+
+  .tab {
+    border: 1px solid var(--form104-line);
+  }
+
+  /* ---- Section headings ---- */
+
+  .horizontal-bar-section-divider,
+  .tab.effects .effect-header {
+    justify-content: flex-start;
+    border-bottom: 2px solid var(--form104-accent);
+    border-radius: 0;
+    background: none;
+    color: var(--form104-text);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .horizontal-bar-section-divider.skills-header .skills-header-title {
+    justify-self: start;
+  }
+
+  .tab.effects .effect-header .effect-label {
+    text-align: left;
+  }
+
+  /* ---- Left column ---- */
+
+  .flex-mid-border,
+  .resource-outer-grid-1col {
+    border: 1px solid var(--form104-line);
+    border-radius: 3px;
+  }
+
+  .max-resource-value,
+  .exhausted-section input[type="number"],
+  .wounds {
+    border-color: var(--form104-line);
+  }
+
+  .left-bar-section-divider {
+    border-top-color: var(--form104-line);
+  }
+
+  .adapted-label,
+  .exhausted-section input[type="number"]:not(.is-inactive) {
+    color: var(--form104-danger);
+  }
+
+  /* ---- Skills ---- */
+
+  .agent-skills-columns {
+    column-gap: 16px;
+  }
+
+  /* One line under each skill instead of a box around it. */
+  .skill-row {
+    border: none;
+    border-bottom: 1px solid var(--form104-line);
+    border-radius: 0;
+  }
+
+  .skill-row:hover {
+    background: var(--form104-accent-soft);
+  }
+
+  /* ---- Text, lists and buttons ---- */
+
+  .effects-list .effect {
+    border-bottom-color: var(--form104-line);
+  }
+
+  /* Mixing in the text color keeps the accent readable on both backgrounds. */
+  .rollable:hover,
+  .rollable:focus {
+    color: color-mix(in srgb, var(--form104-accent) 60%, var(--form104-text));
+    text-shadow: none;
+  }
+
+  .not-rollable,
+  .is-crossed-out,
+  .agent-tab-hint {
+    color: var(--form104-text-muted);
+  }
+
+  .action-pill {
+    border: 1px solid var(--form104-line);
+    background: transparent;
+    font-weight: 500;
+  }
+
+  .action-pill:hover,
+  &.custom-skills-edit-mode .custom-skills-edit-toggle {
+    border-color: var(--form104-accent);
+    background: var(--form104-accent-soft);
+  }
+
+  /* Numbers changed by an active effect. Delta Green's red and green are made for
+     dark fields. The ":not" skips inputs that Delta Green hides on purpose. */
+  &.theme-light .ae-mod-decrease:not(.ae-input-host input) {
+    color: var(--form104-danger);
+    -webkit-text-fill-color: currentcolor;
+  }
+
+  &.theme-light .ae-mod-increase:not(.ae-input-host input) {
+    color: #00591a;
+    -webkit-text-fill-color: currentcolor;
+  }
+}

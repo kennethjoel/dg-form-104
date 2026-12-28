@@ -1,25 +1,70 @@
-// Foundry loads this file in the browser because module.json lists it under "esmodules".
+// Adds a light/dark button to the title bar of the Agent sheet.
+//
+// This file only decides which theme is on. The colors for each theme are in
+// styles/agent-sheet.css.
 
-// Must match both the "id" in module.json and the name of the module's folder.
 const MODULE_ID = "dg-form-104";
+const SETTING = "agentSheetTheme";
 
-// A hook is an event that Foundry announces. Hooks.once(name, fn) runs fn the first
-// time that event happens. Hooks.on(name, fn) would run it every time.
-
-// "init" fires early, before the world's data is loaded. Modules register settings
-// and sheets here. There are no actors or logged-in user to read yet.
+// "init" runs once, early, as the world loads. Settings are registered here.
 Hooks.once("init", () => {
-  console.log(`${MODULE_ID} | init: module code is running`);
+  game.settings.register(MODULE_ID, SETTING, {
+    name: "Agent sheet theme",
+    scope: "client", // Saved in this player's browser, not in the world.
+    config: false, // Hidden from the settings window. The button changes it.
+    type: String,
+    default: "dark",
+    onChange: updateOpenSheets,
+  });
 });
 
-// "ready" fires last, when the world is loaded and safe to read.
-Hooks.once("ready", () => {
-  // "game" is Foundry's global object for the running world: game.user, game.actors,
-  // game.system and so on. Type "game" in the F12 console to explore it.
-  const message = `Hello, ${game.user.name}! Running ${game.system.title} ${game.system.version}.`;
-
-  console.log(`${MODULE_ID} | ready: ${message}`);
-
-  // Shows the same message as a banner on screen.
-  ui.notifications.info(message);
+// Foundry names render hooks after the window's class. Delta Green's Agent sheet
+// class is DGAgentSheet. This runs when a sheet opens and each time it updates.
+Hooks.on("renderDGAgentSheet", (sheet) => {
+  addToggleButton(sheet);
+  applyTheme(sheet);
 });
+
+function addToggleButton(sheet) {
+  // The title bar stays in place when a sheet updates, so add the button once.
+  if (sheet.element.querySelector(".form104-toggle")) return;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "form104-toggle";
+  button.addEventListener("click", toggleTheme);
+
+  // Double-clicking a title bar minimizes the window. Ignore that on the button.
+  button.addEventListener("dblclick", (event) => event.stopPropagation());
+
+  // window.controls is the three-dot menu button.
+  sheet.window.controls.before(button);
+}
+
+function applyTheme(sheet) {
+  const isDark = game.settings.get(MODULE_ID, SETTING) === "dark";
+
+  // These are Foundry's own theme classes, so its checkboxes and buttons follow too.
+  sheet.element.classList.add("themed");
+  sheet.element.classList.toggle("theme-dark", isDark);
+  sheet.element.classList.toggle("theme-light", !isDark);
+
+  // The icon shows the theme that a click switches to.
+  const label = isDark ? "Switch to light mode" : "Switch to dark mode";
+  const button = sheet.element.querySelector(".form104-toggle");
+  button.className = `form104-toggle header-control icon fa-solid ${isDark ? "fa-sun" : "fa-moon"}`;
+  button.dataset.tooltip = label;
+  button.ariaLabel = label;
+}
+
+function toggleTheme() {
+  const isDark = game.settings.get(MODULE_ID, SETTING) === "dark";
+  game.settings.set(MODULE_ID, SETTING, isDark ? "light" : "dark");
+}
+
+// Foundry calls this after the setting changes.
+function updateOpenSheets() {
+  for (const app of foundry.applications.instances.values()) {
+    if (app.element?.querySelector(".form104-toggle")) applyTheme(app);
+  }
+}
