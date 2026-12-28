@@ -17,7 +17,7 @@ class Form104AgentSheet extends DGAgentSheet {
   // Foundry merges these with Delta Green's options.
   static DEFAULT_OPTIONS = {
     classes: ["form104-sheet"],
-    position: { width: 1000, height: 460 },
+    position: { width: 1000, height: 470 },
     actions: { form104EditSkills: Form104AgentSheet.openSkillEditor },
   };
 
@@ -48,22 +48,36 @@ class Form104AgentSheet extends DGAgentSheet {
     context.canEdit = this.isEditable;
     // Follow the system setting that hides Sanity from players.
     context.hideBreakingPoint = context.keepSanityPrivate && !game.user.isGM;
+    // Makes the dice glow. True while at least one skill has a red dot.
+    context.hasFailedSkill = this.actor.system.sortedSkills.some((skill) => skill.failure);
     return context;
+  }
+
+  // Names one tab differently from the original sheet. What is in it stays the same.
+  _prepareTabs(group) {
+    const tabs = super._prepareTabs(group);
+    if (tabs.motivations) tabs.motivations.label = "Bonds";
+    return tabs;
   }
 
   // Runs each time the sheet is drawn.
   async _onRender(context, options) {
     await super._onRender(context, options);
 
-    // Delta Green can remove tooltips, depending on a system setting. This one
-    // explains an icon without a label, so it is added afterwards.
-    const improve = this.element.querySelector(".form104-improve");
-    if (improve) {
-      improve.dataset.tooltip =
-        "<strong>Apply Skill Improvements</strong><br>Use at the end of a session. " +
-        "Raises every skill marked as failed, then clears the marks. " +
-        "You can review the list before anything changes.";
-    }
+    // Delta Green can remove tooltips, depending on a system setting. These two
+    // explain symbols without a label, so they are added afterwards.
+    this.addTooltip(
+      ".form104-failed-header",
+      "<strong>Failed skill checks</strong><br>A red dot means this skill was failed during " +
+        "the session, so it can improve. At the end of the session, click the dice below the " +
+        "list to raise every marked skill. Use the pencil to add or remove a mark by hand.",
+    );
+    this.addTooltip(
+      ".form104-improve",
+      "<strong>Apply Skill Improvements</strong><br>Use at the end of a session. " +
+        "Raises every skill with a red dot, then clears the dots. " +
+        "You can review the list before anything changes.",
+    );
 
     const search = this.element.querySelector(".form104-search input");
     if (!search) return;
@@ -79,6 +93,12 @@ class Form104AgentSheet extends DGAgentSheet {
       if (event.key === "Enter") event.preventDefault();
     });
     this.filterSkills();
+  }
+
+  // Does nothing when the element is not on the sheet, such as for players who can only view it.
+  addTooltip(selector, text) {
+    const element = this.element.querySelector(selector);
+    if (element) element.dataset.tooltip = text;
   }
 
   // Hides rows that do not match. The sheet is not redrawn, so typing stays fast.
