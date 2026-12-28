@@ -1,0 +1,16 @@
+{
+  "id": "dg-form-104",
+  "title": "DG Form 104",
+  "description": "A hello world module for the Delta Green system.",
+  "version": "0.0.1",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "authors": [{ "name": "kennethjoel" }],
+  "relationships": {
+    "systems": [{ "id": "deltagreen", "type": "system" }]
+  },
+  "esmodules": ["scripts/main.js"],
+  "url": "https://github.com/kennethjoel/dg-form-104"
+}
