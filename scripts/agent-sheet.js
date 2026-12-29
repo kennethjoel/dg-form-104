@@ -36,6 +36,7 @@ class Form104AgentSheet extends DGAgentSheet {
     position: { width: 920, height: 410 },
     actions: {
       form104EditAttributes: Form104AgentSheet.openAttributeEditor,
+      form104EditStatistics: Form104AgentSheet.openStatisticEditor,
       form104EditSkills: Form104AgentSheet.openSkillEditor,
       form104EditBonds: Form104AgentSheet.openBondEditor,
       form104EditItems: Form104AgentSheet.openItemEditor,
@@ -163,7 +164,7 @@ class Form104AgentSheet extends DGAgentSheet {
       input.addEventListener("change", (event) => this.saveAmmo(event));
     }
     if (this.isEditable) {
-      for (const value of this.element.querySelectorAll(".form104-current")) this.setUpStepping(value);
+      for (const value of this.element.querySelectorAll("[data-attribute]")) this.setUpStepping(value);
     }
   }
 
@@ -281,6 +282,11 @@ class Form104AgentSheet extends DGAgentSheet {
     this.attributeEditor.render({ force: true });
   }
 
+  static openStatisticEditor() {
+    this.statisticEditor ??= new Form104StatisticEditor({ document: this.actor });
+    this.statisticEditor.render({ force: true });
+  }
+
   static openSkillEditor() {
     this.skillEditor ??= new Form104SkillEditor({ document: this.actor });
     this.skillEditor.render({ force: true });
@@ -329,7 +335,7 @@ class Form104AttributeEditor extends HandlebarsApplicationMixin(DocumentSheetV2)
   };
 
   static PARTS = {
-    editor: { template: `${TEMPLATES}/attribute-editor.hbs` },
+    editor: { template: `${TEMPLATES}/value-editor.hbs` },
   };
 
   get title() {
@@ -338,29 +344,60 @@ class Form104AttributeEditor extends HandlebarsApplicationMixin(DocumentSheetV2)
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    const { health, wp, sanity } = this.document.system;
-    context.attributes = [
-      { name: "health", label: "DG.Attributes.HP", ...health },
-      { name: "wp", label: "DG.Attributes.WP", ...wp },
-    ];
-    // Follow the system setting that hides Sanity from players.
-    if (game.user.isGM || !game.settings.get("deltagreen", "keepSanityPrivate")) {
-      context.attributes.push({ name: "sanity", label: "DG.Attributes.SAN", ...sanity });
-    }
+    context.rows = this.getRows();
+    context.note = this.note;
     return context;
   }
 
-  // Keeps each value between 0 and its maximum. An empty box changes nothing.
+  get note() {
+    return "On the sheet, left-click a value to raise it by 1 and right-click to lower it by 1.";
+  }
+
+  // One row for each value. "name" is also where the Agent stores it.
+  getRows() {
+    const { health, wp, sanity } = this.document.system;
+    const rows = [
+      { name: "system.health.value", label: "DG.Attributes.HP", value: health.value, max: health.max },
+      { name: "system.wp.value", label: "DG.Attributes.WP", value: wp.value, max: wp.max },
+    ];
+    // Follow the system setting that hides Sanity from players.
+    if (game.user.isGM || !game.settings.get("deltagreen", "keepSanityPrivate")) {
+      rows.push({ name: "system.sanity.value", label: "DG.Attributes.SAN", value: sanity.value, max: sanity.max });
+    }
+    return rows;
+  }
+
+  // Keeps each value between 0 and its maximum, if it has one. An empty box changes nothing.
   static async save(event, form, formData) {
     const changes = {};
-    for (const [name, typed] of Object.entries(formData.object)) {
-      if (typed === null || typed === "") continue;
-      const { value, max } = this.document.system[name];
-      const newValue = Math.clamp(Math.round(Number(typed)), 0, max);
-      if (newValue !== value) changes[`system.${name}.value`] = newValue;
+    for (const { name, value, max } of this.getRows()) {
+      const typed = formData.object[name] ?? "";
+      if (typed === "") continue;
+      const newValue = Math.clamp(Math.round(Number(typed)), 0, max ?? Infinity);
+      if (newValue !== value) changes[name] = newValue;
     }
     if (!foundry.utils.isEmpty(changes)) await this.document.update(changes);
     await this.render(); // Shows the saved value if the typed one was out of range.
+  }
+}
+
+// The window behind the pencil beside Statistics. It works like the one for attributes,
+// with other rows. Statistics have no maximum here, because inhuman ones can be very high.
+class Form104StatisticEditor extends Form104AttributeEditor {
+  get title() {
+    return `Statistics: ${this.document.name}`;
+  }
+
+  get note() {
+    return "These are the values before active effects. Changing CHA also shifts every Bond.";
+  }
+
+  getRows() {
+    return Object.entries(this.document.system.statistics).map(([key, { value }]) => ({
+      name: `system.statistics.${key}.value`,
+      label: `DG.Attributes.${key}`,
+      value,
+    }));
   }
 }
 

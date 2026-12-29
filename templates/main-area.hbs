@@ -6,7 +6,10 @@
   <div class="form104-columns">
 
     <section class="form104-statistics">
-      <h3 class="form104-heading">{{localize "DG.Sheet.BlockHeaders.Statistics"}}</h3>
+      <h3 class="form104-heading">{{localize "DG.Sheet.BlockHeaders.Statistics"}}
+        {{#if canEdit}}<a class="fas fa-pencil" data-action="form104EditStatistics" data-tooltip="Edit statistics" aria-label="Edit statistics"></a>{{/if}}
+      </h3>
+      {{!-- Clicking the name or the value rolls it. --}}
       <div class="form104-statistics-grid">
         {{#each actor.system.statistics as |statistic key|}}
         <div class="form104-box">
@@ -15,16 +18,9 @@
             {{localize (concat "DG.Attributes." key)}}
           </label>
           <div class="form104-box-value">
-            {{> "systems/deltagreen/templates/actor/partials/ae-backed-input.html"
-              hostClass="ae-input-host--stat"
-              inputClass=(concat "centered " statistic.rollTargetDisplayClass)
-              inputId=(concat @root.actor.uuid "." key)
-              name=(concat "system.statistics." key ".value")
-              base=statistic.value
-              effective=statistic.effectiveValue
-              displayClass=statistic.valueDisplayClass
-              aeModifier=statistic.statisticAeModifier
-              dtype="Number"}}
+            {{!-- The effective value includes changes from active effects. --}}
+            <a class="form104-current {{if_gt statistic.x5 0 'rollable' 'not-rollable'}} {{statistic.valueDisplayClass}}"
+              data-action="roll" data-rolltype="stat" data-key="{{key}}" data-tooltip="{{statistic.tooltip}}">{{statistic.effectiveValue}}</a>
           </div>
         </div>
         {{/each}}

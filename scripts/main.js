@@ -23,6 +23,7 @@ Hooks.once("init", () => {
 // when a window opens and each time it updates.
 Hooks.on("renderForm104AgentSheet", addTheme);
 Hooks.on("renderForm104AttributeEditor", addTheme); // The window for typing in HP, WP and SAN.
+Hooks.on("renderForm104StatisticEditor", addTheme); // The window for editing statistics.
 Hooks.on("renderForm104SkillEditor", addTheme); // The skill editing window.
 Hooks.on("renderForm104BondEditor", addTheme); // The Bond editing window.
 Hooks.on("renderForm104ItemEditor", addTheme); // The weapon and armor editing windows.
