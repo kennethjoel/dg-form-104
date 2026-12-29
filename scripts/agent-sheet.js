@@ -17,9 +17,10 @@ import createAgentResourceChatMessage, {
 import { createDGRollChatMessage } from "../../../systems/deltagreen/module/chat/dg-chat-card.js";
 import { createDGRollFromDataset } from "../../../systems/deltagreen/module/roll/roll.js";
 import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/melee-damage.js";
+import DG from "../../../systems/deltagreen/module/config/index.js";
 import { collectRollTargetContributions } from "../../../systems/deltagreen/module/utils/roll-target-tooltip.js";
 import { DISORDER_OPTIONS, getDisorderLabel } from "../../../systems/deltagreen/module/profession/disorders.js";
-import { ATTRIBUTE_TEXT, STATISTIC_TEXT } from "./tooltip-text.js";
+import { ATTRIBUTE_TEXT, SKILLS_TAB_TEXT, STATISTIC_TEXT } from "./tooltip-text.js";
 
 const MODULE_ID = "dg-form-104";
 const TEMPLATES = `modules/${MODULE_ID}/templates`;
@@ -183,19 +184,21 @@ class Form104AgentSheet extends DGAgentSheet {
     context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
     context.unnatural = [readItems(this.actor, "tome"), readItems(this.actor, "ritual")];
     context.hasUnnatural = context.unnatural.some((group) => group.items.length > 0);
-    context.tooltips = await this.prepareTooltips(context.hideBreakingPoint);
+    this.tooltips = await this.prepareTooltips(context);
+    context.tooltips = this.tooltips;
     return context;
   }
 
   // The HTML of each formatted tooltip, by name, such as "str" or "health". Delta Green's own
   // tooltips are left as they are, because its original sheet still uses them.
-  async prepareTooltips(hideSanity) {
+  async prepareTooltips({ hideBreakingPoint: hideSanity, physicalUi }) {
     const { statistics, health, wp, sanity } = this.actor.system;
-    const canStep = this.isEditable; // Whether clicks change HP, WP and SAN. See setUpStepping.
+    const step = { text: "Click number +1", effect: "Right-click \u22121" }; // See setUpStepping.
     const tooltips = {};
     const add = async (key, text, values) => {
       const data = { ...text, ...values };
-      if (!this.isEditable) data.note = "";
+      // Someone who can only look at the Agent does not need to know what a click changes.
+      if (!this.isEditable) data.note = data.click = null;
       tooltips[key] = await renderTemplate(`${TEMPLATES}/tooltip.hbs`, data);
     };
 
@@ -213,9 +216,9 @@ class Form104AgentSheet extends DGAgentSheet {
     await add("health", ATTRIBUTE_TEXT.health, {
       value: `${health.value} / ${health.max}`,
       rows: protection ? [{ name: "Damage stopped by armor", value: protection }] : [],
-      canStep,
+      click: step,
     });
-    await add("wp", ATTRIBUTE_TEXT.wp, { value: `${wp.value} / ${wp.max}`, canStep });
+    await add("wp", ATTRIBUTE_TEXT.wp, { value: `${wp.value} / ${wp.max}`, click: step });
 
     // A Delta Green setting can hide Sanity from players, so no number may give it away.
     const sanityRoll = "Click SAN to roll";
@@ -224,11 +227,48 @@ class Form104AgentSheet extends DGAgentSheet {
       roll: hideSanity
         ? { text: sanityRoll, chance: "???" }
         : this.describeRoll(sanityRoll, { rolltype: "sanity" }, sanity.value),
-      canStep: canStep && !hideSanity,
+      click: hideSanity ? null : step,
     });
     await add("breakingPoint", ATTRIBUTE_TEXT.breakingPoint, {
       value: hideSanity ? "???" : sanity.currentBreakingPoint,
       ...(hideSanity && { note: "" }), // The arrows are hidden too.
+    });
+
+    for (const key of ["violence", "helplessness"]) {
+      const { incident1, incident2, incident3, isAdapted } = sanity.adaptations[key];
+      const checked = [incident1, incident2, incident3].filter(Boolean).length;
+      await add(key, SKILLS_TAB_TEXT[key], { value: isAdapted ? "Adapted" : `${checked} / 3` });
+    }
+    await add("luck", SKILLS_TAB_TEXT.luck, { roll: { text: "Click to roll", chance: "50%" } });
+
+    // Delta Green's sheet has already worked out "physicalUi".
+    const { isExhausted, displayPenalty, suppressExhaustionChecked, suppressExhaustionInputDisabled } = physicalUi;
+    await add("rest", SKILLS_TAB_TEXT.rest, { click: { text: "Click to choose" } });
+    await add("exhausted", SKILLS_TAB_TEXT.exhausted, {
+      value: isExhausted ? `\u2212${Math.abs(displayPenalty)}%` : "No",
+      click: { text: "Click to exhaust", effect: "\u22121D6 WP" },
+      ...(!isExhausted && { note: "" }),
+    });
+    let suppressedNote = "";
+    if (!isExhausted) suppressedNote = "Only available while your Agent is exhausted.";
+    else if (suppressExhaustionInputDisabled) suppressedNote = "Stimulants are keeping it on right now.";
+    await add("suppressed", SKILLS_TAB_TEXT.suppressed, {
+      value: suppressExhaustionChecked ? "Yes" : "No",
+      note: suppressedNote,
+      click: suppressExhaustionInputDisabled ? null : { text: "Click to switch on or off" },
+    });
+
+    const markedSkills = this.actor.system.sortedSkills.filter((skill) => skill.failure).length;
+    await add("failedSkills", SKILLS_TAB_TEXT.failedSkills, { value: markedSkills });
+    // A Delta Green setting decides how much a skill improves, such as "d4".
+    const formula = game.settings.get("deltagreen", "skillImprovementFormula");
+    const improvement = game.i18n.localize(DG.skillImprovementFormulas[formula] ?? "");
+    await add("improvement", SKILLS_TAB_TEXT.improvement, {
+      rows: [
+        { name: "Marked skills", value: markedSkills },
+        { name: "Each one improves by", value: improvement },
+      ],
+      click: { text: "Click to review and improve" },
     });
     return tooltips;
   }
@@ -283,19 +323,8 @@ class Form104AgentSheet extends DGAgentSheet {
 
     // Delta Green can remove tooltips, depending on a system setting. These
     // explain symbols without a label, so they are added afterwards.
-    this.addTooltip(
-      ".form104-failed-header",
-      "<strong>Failed skill checks</strong><br>A red dot means this skill was failed during " +
-        "the session, so it can improve. At the end of the session, click the dice below the " +
-        "list to raise every marked skill. Click the space beside a skill to add or remove its dot.",
-    );
-    this.addTooltip(
-      ".form104-improve",
-      "<strong>Apply Skill Improvements</strong><br>Use at the end of a session. " +
-        "Raises every skill with a red dot, then clears the dots. " +
-        "You can review the list before anything changes.",
-    );
-
+    this.addTooltip(".form104-failed-header", this.tooltips.failedSkills);
+    this.addTooltip(".form104-improve", this.tooltips.improvement);
     this.addTooltip(
       ".form104-hide-zero",
       "<strong>Hide skills at 0</strong><br>Click to hide or show them. Searching still finds " +

@@ -1,5 +1,5 @@
 /*
-  Our formatted tooltips, such as the ones on the statistics and HP.
+  Our formatted tooltips, such as the ones on the statistics, HP and Rest.
 
   Foundry has one tooltip element, "#tooltip", for the whole screen. It gets our class only while
   it shows one of ours, so every other tooltip keeps its usual look. The colors that start with
@@ -9,7 +9,7 @@
 #tooltip.form104-tooltip {
   --form104-tooltip-roll: var(--form104-accent);
   --form104-tooltip-page: #d9b45b;
-  --form104-tooltip-step: #6fa8c9;
+  --form104-tooltip-click: #6fa8c9;
 
   box-sizing: border-box;
   width: 300px;
@@ -115,8 +115,8 @@
     --bar-color: var(--form104-tooltip-page);
   }
 
-  .form104-tooltip-step {
-    --bar-color: var(--form104-tooltip-step);
+  .form104-tooltip-click {
+    --bar-color: var(--form104-tooltip-click);
   }
 
   /* Numbers that belong to the part above, such as effects that change the chance to roll. */
@@ -145,6 +145,6 @@
   &.form104-light {
     --form104-tooltip-roll: #4f7320;
     --form104-tooltip-page: #8a6414;
-    --form104-tooltip-step: #2b6a8e;
+    --form104-tooltip-click: #2b6a8e;
   }
 }

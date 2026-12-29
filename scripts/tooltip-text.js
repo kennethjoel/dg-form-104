@@ -2,7 +2,8 @@
 // templates/tooltip.hbs decides where each piece goes.
 //
 //   name         The heading.
-//   description  What it measures.
+//   aboutTitle   Optional. The heading above "description". Without it, "What it is".
+//   description  What it measures or does.
 //   linesTitle   The heading above "lines".
 //   lines        One line for each rule or number. "what" is bold, "how" follows it.
 //                Leave the list empty to hide this part.
@@ -15,6 +16,8 @@ const HANDBOOK = "Agent's Handbook";
 const STARTER_BOOK = "Need to Know"; // Delta Green's free starter book.
 const AFFECTS = "What it affects";
 const NUMBERS = "Key numbers";
+const DOES = "What it does";
+const WORKS = "How it works";
 
 export const STATISTIC_TEXT = {
   str: {
@@ -125,5 +128,102 @@ export const ATTRIBUTE_TEXT = {
     note: "The arrows set the new number. They also clear Violence and Helplessness, unless your Agent is already adapted.",
     book: STARTER_BOOK,
     page: 37,
+  },
+};
+
+// The rest of the Skills tab. Some of these also show on other tabs.
+export const SKILLS_TAB_TEXT = {
+  violence: {
+    name: "Violence",
+    description: "Hardening. How used your Agent is to bloodshed.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Check a box", how: "after losing SAN to violence without going insane" },
+      { what: "Insanity or the Breaking Point", how: "clears the boxes" },
+      { what: "Three boxes", how: "your Agent is adapted, and SAN rolls against violence always succeed" },
+      { what: "The price", how: "1D6 CHA for good, and as much from every Bond" },
+    ],
+    book: HANDBOOK,
+    page: 73,
+  },
+  helplessness: {
+    name: "Helplessness",
+    description: "Numbness. How used your Agent is to having no control.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Check a box", how: "after losing SAN to helplessness without going insane" },
+      { what: "Insanity or the Breaking Point", how: "clears the boxes" },
+      { what: "Three boxes", how: "your Agent is adapted, and SAN rolls against helplessness always succeed" },
+      { what: "The price", how: "1D6 POW for good" },
+    ],
+    book: HANDBOOK,
+    page: 73,
+  },
+  luck: {
+    name: "Luck",
+    description: "Pure chance. For when nothing your Agent knows or does can change the outcome.",
+    linesTitle: WORKS,
+    lines: [{ what: "Always 50%", how: "no skill, statistic or effect changes it" }],
+    book: STARTER_BOOK,
+    page: 33,
+  },
+  rest: {
+    name: "Rest",
+    aboutTitle: DOES,
+    description: "Opens a window where you choose how your Agent recovers.",
+    linesTitle: "Choices",
+    lines: [
+      { what: "Normal rest", how: "regains 1D6 WP and ends exhaustion" },
+      { what: "Regular stimulants", how: "hold exhaustion off for 1D6 hours" },
+      { what: "Hard drugs", how: "hold it off for 2D6 hours" },
+    ],
+    book: STARTER_BOOK,
+    page: 39,
+  },
+  exhausted: {
+    name: "Exhausted",
+    description: "Running on empty. Your Agent has gone too long without proper rest.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Causes", how: "a night without good sleep, or too many hours of work without a break" },
+      { what: "Penalty", how: "normally \u221220% on skill, statistic and SAN rolls" },
+      { what: "Ends", how: "with a full night's sleep" },
+    ],
+    // Shown only while the Agent is exhausted.
+    note: "Type in the number beside it to change the penalty. Clicking Exhausted again costs more WP.",
+    book: STARTER_BOOK,
+    page: 39,
+  },
+  suppressed: {
+    name: "Suppressed",
+    description: "A second wind. While this is checked, exhaustion does not lower any rolls.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Stimulants", how: "check it for you until they wear off" },
+      { what: "Normal rest", how: "clears it" },
+    ],
+    book: STARTER_BOOK,
+    page: 39,
+  },
+  failedSkills: {
+    name: "Failed Skills",
+    description: "Lessons learned. A red dot marks a skill that failed this session, so it can improve.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Add or remove a dot", how: "click the space beside the skill" },
+      { what: "End of the session", how: "click the dice below the list" },
+      { what: "Never marked", how: "Unnatural, which does not improve this way" },
+    ],
+    book: HANDBOOK,
+    page: 29,
+  },
+  improvement: {
+    name: "Skill Improvement",
+    aboutTitle: DOES,
+    description: "Raises every skill with a red dot, then clears the dots. Use it at the end of a session.",
+    linesTitle: WORKS,
+    lines: [{ what: "Before anything changes", how: "you can review the list" }],
+    book: HANDBOOK,
+    page: 29,
   },
 };

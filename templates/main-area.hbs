@@ -82,24 +82,24 @@
         <div class="form104-box form104-adaptations">
           <span class="form104-box-label">{{localize "DG.Sheet.BlockHeaders.Adaptations"}}</span>
           {{#with actor.system.sanity.adaptations.violence}}
-          <div class="form104-adaptation">
-            <label data-tooltip="{{localize 'DG.Mental.Tooltip.Violence'}}">{{localize "DG.Mental.Violence"}}</label>
+          <div class="form104-adaptation" data-tooltip="{{@root.tooltips.violence}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
+            <label>{{localize "DG.Mental.Violence"}}</label>
             <span>
               <input type="checkbox" name="system.sanity.adaptations.violence.incident1" {{checked incident1}} aria-label="Violence 1">
               <input type="checkbox" name="system.sanity.adaptations.violence.incident2" {{checked incident2}} aria-label="Violence 2">
               <input type="checkbox" name="system.sanity.adaptations.violence.incident3" {{checked incident3}} aria-label="Violence 3">
-              {{#if isAdapted}}<em class="adapted-label" data-tooltip="{{localize 'DG.Tooltip.AdaptedToViolence'}}">Adapted</em>{{/if}}
+              {{#if isAdapted}}<em class="adapted-label">Adapted</em>{{/if}}
             </span>
           </div>
           {{/with}}
           {{#with actor.system.sanity.adaptations.helplessness}}
-          <div class="form104-adaptation">
-            <label data-tooltip="{{localize 'DG.Mental.Tooltip.Helplessness'}}">{{localize "DG.Mental.Helplessness"}}</label>
+          <div class="form104-adaptation" data-tooltip="{{@root.tooltips.helplessness}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
+            <label>{{localize "DG.Mental.Helplessness"}}</label>
             <span>
               <input type="checkbox" name="system.sanity.adaptations.helplessness.incident1" {{checked incident1}} aria-label="Helplessness 1">
               <input type="checkbox" name="system.sanity.adaptations.helplessness.incident2" {{checked incident2}} aria-label="Helplessness 2">
               <input type="checkbox" name="system.sanity.adaptations.helplessness.incident3" {{checked incident3}} aria-label="Helplessness 3">
-              {{#if isAdapted}}<em class="adapted-label" data-tooltip="{{localize 'DG.Tooltip.AdaptedToHelplessness'}}">Adapted</em>{{/if}}
+              {{#if isAdapted}}<em class="adapted-label">Adapted</em>{{/if}}
             </span>
           </div>
           {{/with}}
@@ -113,15 +113,18 @@
       </div>
     </section>
 
-    <a class="form104-button form104-luck" data-action="rollLuck" data-tooltip="{{localize 'DG.RollLuck'}}"><i class="fas fa-dice"></i> I'm Feeling Lucky</a>
+    <a class="form104-button form104-luck" data-action="rollLuck" data-tooltip="{{tooltips.luck}}"
+      data-tooltip-class="form104-tooltip" data-tooltip-direction="UP"><i class="fas fa-dice"></i> I'm Feeling Lucky</a>
 
     <div class="form104-condition">
       {{#if canEdit}}
-      <a class="form104-button" data-action="form104OpenRest">{{localize "DG.Physical.Rest"}}</a>
+      <a class="form104-button" data-action="form104OpenRest" data-tooltip="{{tooltips.rest}}"
+        data-tooltip-class="form104-tooltip" data-tooltip-direction="UP">{{localize "DG.Physical.Rest"}}</a>
       {{/if}}
       {{!-- The space for the penalty is always there, so nothing moves when it appears. --}}
-      <div class="form104-button form104-split-button">
-        <a {{#if canEdit}}data-action="exhaustAgent"{{/if}} data-tooltip="{{localize 'DG.Tooltip.Exhaustion'}}">Exhausted</a>
+      <div class="form104-button form104-split-button" data-tooltip="{{tooltips.exhausted}}"
+        data-tooltip-class="form104-tooltip" data-tooltip-direction="UP">
+        <a {{#if canEdit}}data-action="exhaustAgent"{{/if}}>Exhausted</a>
         <span>
           {{#if physicalUi.isExhausted}}
           <input type="number" class="form104-penalty" name="system.physical.exhaustedPenalty"
@@ -130,7 +133,7 @@
         </span>
       </div>
       <label class="form104-button form104-split-button {{#if physicalUi.suppressExhaustionInactive}}form104-disabled{{/if}}"
-        data-tooltip="{{localize 'DG.Physical.Tooltip.SuppressExhaustion'}}">
+        data-tooltip="{{tooltips.suppressed}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="UP">
         <span>Suppressed</span>
         <span>
           <input type="checkbox" name="system.physical.suppressExhaustion"

@@ -3,7 +3,7 @@
      box on the sheet, so nothing in here can be clicked. --}}
 <h4>{{name}} <span>{{value}}</span></h4>
 
-<h5>What it is</h5>
+<h5>{{#if aboutTitle}}{{aboutTitle}}{{else}}What it is{{/if}}</h5>
 <p>{{description}}</p>
 
 {{#if lines.length}}
@@ -43,10 +43,11 @@
 {{/if}}
 {{/if}}
 
-{{#if canStep}}
-<div class="form104-tooltip-bar form104-tooltip-step">
-  <span><i class="fas fa-computer-mouse"></i> Click number +1</span>
-  <span>Right-click −1</span>
+{{!-- What a click does, other than rolling. --}}
+{{#if click}}
+<div class="form104-tooltip-bar form104-tooltip-click">
+  <span><i class="fas fa-computer-mouse"></i> {{click.text}}</span>
+  <span>{{click.effect}}</span>
 </div>
 {{/if}}
 
