@@ -17,7 +17,7 @@ class Form104AgentSheet extends DGAgentSheet {
   // Foundry merges these with Delta Green's options.
   static DEFAULT_OPTIONS = {
     classes: ["form104-sheet"],
-    position: { width: 1000, height: 470 },
+    position: { width: 920, height: 410 },
     actions: { form104EditSkills: Form104AgentSheet.openSkillEditor },
   };
 
@@ -63,6 +63,7 @@ class Form104AgentSheet extends DGAgentSheet {
   // Runs each time the sheet is drawn.
   async _onRender(context, options) {
     await super._onRender(context, options);
+    this.fitHeight();
 
     // Delta Green can remove tooltips, depending on a system setting. These two
     // explain symbols without a label, so they are added afterwards.
@@ -93,6 +94,26 @@ class Form104AgentSheet extends DGAgentSheet {
       if (event.key === "Enter") event.preventDefault();
     });
     this.filterSkills();
+  }
+
+  // Makes the window exactly as tall as the Skills tab needs, so the skill list ends level
+  // with the boxes beside it. Fonts and other modules change the height a little, so it is
+  // measured. This happens once, so it never undoes a player's own resizing.
+  fitHeight() {
+    const columns = this.element.querySelector(".tab.skills.active .form104-columns");
+    if (this.isFitted || !columns) return;
+    this.isFitted = true;
+    const needed = parseFloat(getComputedStyle(columns).minHeight);
+    const tab = columns.parentElement;
+    const available = tab.clientHeight - parseFloat(getComputedStyle(tab).paddingBottom);
+    this.setPosition({ height: this.element.offsetHeight + needed - available });
+  }
+
+  // Delta Green calls this when the window's resize corner is double-clicked.
+  resetPosition() {
+    super.resetPosition();
+    this.isFitted = false;
+    this.fitHeight();
   }
 
   // Does nothing when the element is not on the sheet, such as for players who can only view it.

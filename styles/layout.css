@@ -27,6 +27,7 @@
     font-family: inherit;
     font-size: 14px;
     font-weight: 600;
+    line-height: 18px;
     letter-spacing: 0.08em;
     text-align: center;
     text-transform: uppercase;
@@ -49,6 +50,10 @@
 /* ---- The sheet ---- */
 
 .deltagreen.agent-sheet.form104-sheet {
+  /* The width and height of a statistic. The other boxes are sized to line up with it. */
+  --form104-square: 76px;
+  --form104-gap: 10px;
+
   /* One column: tabs, then the header row, then the tab's content. */
   .window-content {
     display: grid;
@@ -58,9 +63,17 @@
     padding: 12px;
   }
 
-  .window-content > nav.sheet-tabs { grid-area: 1 / 1; padding-inline: 0; }
+  .window-content > nav.sheet-tabs { grid-area: 1 / 1; }
   .window-content > [data-application-part="leftBar"] { grid-area: 2 / 1; }
   .window-content > [data-application-part="rightBar"] { grid-area: 3 / 1; }
+
+  /* Foundry adds space around the tabs. The gaps above already do that. */
+  .window-content > nav.sheet-tabs {
+    height: 24px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
 
   /* A box with its name on top, used for statistics, attributes and so on. */
   .form104-box {
@@ -116,14 +129,14 @@
 
   .form104-header {
     display: grid;
-    grid-template-columns: 72px minmax(0, 4fr) minmax(0, 3fr) 150px;
-    gap: 14px;
-    height: 72px;
+    grid-template-columns: var(--form104-square) minmax(0, 4fr) minmax(0, 3fr) 150px;
+    gap: var(--form104-gap);
+    height: var(--form104-square);
   }
 
   .form104-portrait {
-    width: 72px;
-    height: 72px;
+    width: 100%;
+    height: var(--form104-square);
     border: 1px solid var(--form104-line);
     border-radius: var(--form104-radius);
     object-fit: cover;
@@ -187,14 +200,17 @@
     overflow-y: auto; /* Only scrolls if the window is made very short. */
   }
 
-  /* Statistics, attributes and training side by side, with a row of buttons below. */
+  /* Statistics, attributes and training side by side, with a row of buttons below.
+     Training takes all extra width, so the boxes never stretch. */
   .form104-columns {
     display: grid;
     flex: 1;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr);
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 30px;
     gap: 12px 22px;
-    min-height: 280px; /* Room for the statistics and the row of buttons. */
+    /* Heading (26), two rows of boxes, and the row of buttons (12 + 30).
+       scripts/agent-sheet.js reads this to set the height of the window. */
+    min-height: calc(26px + 2 * var(--form104-square) + var(--form104-gap) + 42px);
   }
 
   .form104-columns > section {
@@ -206,33 +222,29 @@
 
   .form104-columns > .form104-actions {
     grid-column: 1 / 3;
+    flex-wrap: nowrap;
+    white-space: nowrap;
   }
 
-  .form104-statistics-grid,
+  .form104-statistics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, var(--form104-square));
+    grid-auto-rows: var(--form104-square);
+    gap: var(--form104-gap);
+  }
+
+  /* One row for HP, WP and SAN and one for Adaptations, level with the statistics. */
+  .form104-attributes-body {
+    display: grid;
+    grid-template-rows: repeat(2, var(--form104-square));
+    gap: var(--form104-gap);
+  }
+
+  /* 104px wide makes the current and maximum values two squares. */
   .form104-attributes-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  /* The boxes keep this height. In a taller window, only the skill list grows. */
-  .form104-statistics-grid {
-    grid-auto-rows: 102px;
-  }
-
-  /* As tall as the two rows of statistics: 102 + 10 + 102. */
-  .form104-attributes-body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    height: 214px;
-  }
-
-  /* Twice as wide as tall, so each of the two halves is a square. */
-  .form104-attributes-grid .form104-box-value {
-    flex: none;
-    aspect-ratio: 2 / 1;
-    max-height: 80px;
+    grid-template-columns: repeat(3, 104px);
+    gap: var(--form104-gap);
   }
 
   /* Current value on the left, maximum on the right. */
@@ -260,14 +272,9 @@
     font-size: 20px;
   }
 
-  /* Takes the height that the attribute boxes leave over. */
-  .form104-adaptations {
-    flex: 1;
-  }
-
   .form104-adaptation {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 104px 1fr; /* The line sits below the edge of HP. */
     flex: 1;
     align-items: center;
     font-size: 12px;
@@ -290,6 +297,13 @@
     border-left: 1px solid var(--form104-line);
   }
 
+  /* Centered in the space to the right of the boxes. */
+  .form104-adaptation .adapted-label {
+    flex: 1;
+    text-align: center;
+    text-transform: uppercase;
+  }
+
   /* ---- Skill list ---- */
 
   .form104-skills {
@@ -308,17 +322,14 @@
     flex: 1;
   }
 
-  /* The circled letter above the red dots. */
+  /* The dot above the red dots. Wider than it looks, so it is easy to hover over. */
   .form104-failed-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 18px;
-    height: 18px;
-    margin: -3px 0;
-    border: 1px solid currentcolor;
-    border-radius: 50%;
     color: var(--form104-danger);
-    font-size: 9px;
-    line-height: 16px;
-    text-align: center;
+    font-size: 7px;
     cursor: help;
   }
 
@@ -343,7 +354,8 @@
     position: relative;
     align-items: center;
     gap: 8px;
-    padding: 5px 12px 5px 36px;
+    min-height: 27px; /* Exactly five rows fit at the default size. */
+    padding: 0 12px 0 36px;
     font-size: 13px;
   }
 
@@ -413,8 +425,8 @@
   /* Shown while a skill has a red dot. It does not move, so it costs nothing to draw. */
   .form104-glow {
     border-radius: 50%;
-    background: color-mix(in srgb, var(--form104-danger) 35%, transparent);
-    box-shadow: 0 0 10px 8px color-mix(in srgb, var(--form104-danger) 35%, transparent);
+    background: color-mix(in srgb, var(--form104-accent) 45%, transparent);
+    box-shadow: 0 0 10px 8px color-mix(in srgb, var(--form104-accent) 45%, transparent);
   }
 
   .form104-improve:hover,
