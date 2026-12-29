@@ -1,0 +1,49 @@
+{{!-- The Bonds tab: the list to the right of the attributes. It shares its look, and so its
+     class names, with the skill list. Delta Green calls this tab "motivations". --}}
+<div class="tab motivations {{tabs.motivations.cssClass}}" data-group="primary" data-tab="motivations">
+  <section class="form104-training">
+    <h3 class="form104-heading">{{localize "DG.Sheet.BlockHeaders.Bonds"}}</h3>
+    <div class="form104-box form104-skills">
+      <div class="form104-box-label form104-skills-header">
+        {{!-- The tooltip for this is added in scripts/agent-sheet.js. --}}
+        <span class="form104-failed-header form104-damaged-header" aria-label="Damaged Bonds"><i class="fas fa-circle"></i></span>
+        <span class="form104-skills-title">Bond</span>
+        <span>Value</span>
+        {{#if canEdit}}
+        <a class="fas fa-pencil" data-action="form104EditBonds" data-tooltip="Add, edit or remove Bonds" aria-label="Add, edit or remove Bonds"></a>
+        {{/if}}
+      </div>
+
+      <div class="form104-skill-list form104-bond-list">
+        {{!-- Delta Green's code looks for "li.item" to let a Bond be dragged to another Agent. --}}
+        <ol class="form104-skill-group">
+          {{#each bonds as |bond|}}
+          <li class="item form104-skill" data-item-id="{{bond.item.id}}">
+            {{#if @root.canEdit}}
+            <a class="form104-mark" data-action="toggle" data-prop="system.hasBeenDamagedSinceLastHomeScene"
+              aria-label="{{#if bond.item.system.hasBeenDamagedSinceLastHomeScene}}Remove the damaged mark from{{else}}Mark as damaged:{{/if}} {{bond.item.name}}">
+              <i class="fas fa-circle {{#if bond.item.system.hasBeenDamagedSinceLastHomeScene}}form104-failed{{/if}}"></i>
+            </a>
+            {{else}}
+            <span class="form104-mark">{{#if bond.item.system.hasBeenDamagedSinceLastHomeScene}}<i class="fas fa-circle form104-failed"></i>{{/if}}</span>
+            {{/if}}
+            <a class="form104-skill-name" data-action="itemAction" data-action-type="edit"
+              data-tooltip="{{bond.item.system.relationship}}">{{bond.item.name}}</a>
+            {{!-- No "name", because a Bond is saved separately from the Agent. See saveBondScore. --}}
+            <input type="number" class="form104-skill-value form104-bond-score" value="{{bond.score}}"
+              min="0" max="{{@root.maxBondScore}}" step="1" aria-label="{{bond.item.name}}">
+          </li>
+          {{/each}}
+        </ol>
+        <p class="form104-no-match">{{#if bonds.length}}No matching Bonds.{{else}}No Bonds yet.{{/if}}</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="form104-training-tools">
+    <label class="form104-search">
+      <input type="text" id="{{actor.uuid}}.search-bonds" placeholder="Search Bonds" autocomplete="off">
+      <i class="fas fa-search"></i>
+    </label>
+  </div>
+</div>

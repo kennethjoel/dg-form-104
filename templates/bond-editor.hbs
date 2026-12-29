@@ -1,0 +1,17 @@
+{{!-- The window behind the pencil icon on the Bonds tab. Delta Green's code looks for the
+     class "item" around each button. --}}
+<div class="form104-editor-body">
+  {{#each bonds as |bond|}}
+  <div class="form104-editor-row item" data-item-id="{{bond.id}}">
+    <span class="form104-editor-name">{{bond.name}}{{#if bond.system.relationship}} ({{bond.system.relationship}}){{/if}}</span>
+    <a class="fas fa-edit" data-action="itemAction" data-action-type="edit" data-tooltip="Edit this Bond"></a>
+    <a class="fas fa-trash" data-action="itemAction" data-action-type="delete" data-tooltip="Delete this Bond"></a>
+  </div>
+  {{else}}
+  <p>No Bonds yet.</p>
+  {{/each}}
+  <div class="form104-actions item">
+    <a class="action-pill" data-action="itemAction" data-action-type="create" data-item-type="bond"><i class="fas fa-plus"></i> Add Bond</a>
+    <a class="action-pill {{#unless hasDamagedBond}}form104-disabled{{/unless}}" data-action="clearBondDamage" data-tooltip="Use after a Home scene. Bond values do not change."><i class="fas fa-arrow-rotate-left"></i> Clear Red Dots</a>
+  </div>
+</div>

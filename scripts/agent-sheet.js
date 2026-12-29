@@ -1,8 +1,8 @@
-// The rearranged Agent sheet, and its windows for editing skills and for resting.
+// The rearranged Agent sheet, and its windows for editing skills and Bonds and for resting.
 //
 // Both build on Delta Green's own sheet. Rolling, resting, improving skills and
 // saving are still Delta Green's code. This file only changes which HTML is shown
-// and adds the search box and the edit window.
+// and adds the search boxes and the small windows.
 
 // Delta Green does not offer its sheet class to modules, so it is imported by file
 // path. If a Delta Green update moves one of these files, only this script stops working:
@@ -14,6 +14,12 @@ import createAgentResourceChatMessage from "../../../systems/deltagreen/module/c
 const TEMPLATES = "modules/dg-form-104/templates";
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+// Used by the small windows: hands a click over to the same action on the Agent's sheet.
+function runSheetAction(event, target) {
+  const { sheet } = this.document;
+  return sheet.options.actions[target.dataset.action].call(sheet, event, target);
+}
+
 // "extends" means: everything DGAgentSheet does, except what is changed below.
 class Form104AgentSheet extends DGAgentSheet {
   // Foundry merges these with Delta Green's options.
@@ -23,6 +29,7 @@ class Form104AgentSheet extends DGAgentSheet {
     position: { width: 920, height: 410 },
     actions: {
       form104EditSkills: Form104AgentSheet.openSkillEditor,
+      form104EditBonds: Form104AgentSheet.openBondEditor,
       form104OpenRest: Form104AgentSheet.openRestWindow,
       form104ToggleFailed: Form104AgentSheet.toggleFailed,
     },
@@ -40,14 +47,22 @@ class Form104AgentSheet extends DGAgentSheet {
     rightBar: {
       template: `${TEMPLATES}/body.hbs`,
       // Templates used inside this one. Foundry needs them listed to load them.
-      templates: [...DGAgentSheet.PARTS.rightBar.templates, `${TEMPLATES}/skills-tab.hbs`, `${TEMPLATES}/skill-row.hbs`],
+      templates: [
+        ...DGAgentSheet.PARTS.rightBar.templates,
+        `${TEMPLATES}/main-area.hbs`,
+        `${TEMPLATES}/skills-tab.hbs`,
+        `${TEMPLATES}/skill-row.hbs`,
+        `${TEMPLATES}/bonds-tab.hbs`,
+        `${TEMPLATES}/personal-tab.hbs`,
+      ],
       // Keeps the scroll position when the sheet redraws after a change.
-      scrollable: [".form104-skill-list"],
+      scrollable: [".tab.skills .form104-skill-list", ".form104-bond-list", ".form104-personal"],
     },
   };
 
-  // Kept here because the search box itself is replaced each time the sheet redraws.
-  searchText = "";
+  // What was typed in the search box of each tab. Kept here because the boxes themselves
+  // are replaced each time the sheet redraws.
+  searchText = { skills: "", motivations: "" };
 
   // Collects the values that the templates can use.
   async _prepareContext(options) {
@@ -57,10 +72,12 @@ class Form104AgentSheet extends DGAgentSheet {
     context.hideBreakingPoint = context.keepSanityPrivate && !game.user.isGM;
     // Makes the dice glow. True while at least one skill has a red dot.
     context.hasFailedSkill = this.actor.system.sortedSkills.some((skill) => skill.failure);
+    // Delta Green's sheet already adds "bonds".
+    context.motivations = this.actor.itemTypes.motivation;
     return context;
   }
 
-  // Names one tab differently from the original sheet. What is in it stays the same.
+  // Names one tab differently from the original sheet, because only Bonds are left in it.
   _prepareTabs(group) {
     const tabs = super._prepareTabs(group);
     if (tabs.motivations) tabs.motivations.label = "Bonds";
@@ -72,7 +89,7 @@ class Form104AgentSheet extends DGAgentSheet {
     await super._onRender(context, options);
     this.fitHeight();
 
-    // Delta Green can remove tooltips, depending on a system setting. These two
+    // Delta Green can remove tooltips, depending on a system setting. These
     // explain symbols without a label, so they are added afterwards.
     this.addTooltip(
       ".form104-failed-header",
@@ -87,32 +104,58 @@ class Form104AgentSheet extends DGAgentSheet {
         "You can review the list before anything changes.",
     );
 
-    const search = this.element.querySelector(".form104-search input");
-    if (!search) return;
+    this.addTooltip(
+      ".form104-damaged-header",
+      "<strong>Damaged Bonds</strong><br>A red dot means this Bond was damaged since the last " +
+        "Home scene. Click the space beside a Bond to add or remove its dot.",
+    );
+
+    for (const input of this.element.querySelectorAll(".form104-search input")) this.setUpSearch(input);
+    for (const input of this.element.querySelectorAll(".form104-bond-score")) {
+      input.addEventListener("change", (event) => this.saveBondScore(event));
+    }
+  }
+
+  setUpSearch(search) {
+    const tab = search.closest(".tab");
+    const { tab: tabName } = tab.dataset;
     search.disabled = false; // Players who can only view the sheet can still search.
-    search.value = this.searchText;
+    search.value = this.searchText[tabName];
     search.addEventListener("input", () => {
-      this.searchText = search.value;
-      this.filterSkills();
+      this.searchText[tabName] = search.value;
+      this.filterRows(tab, search.value);
     });
     // The sheet saves on every "change" and on Enter. Searching changes nothing.
     search.addEventListener("change", (event) => event.stopPropagation());
     search.addEventListener("keydown", (event) => {
       if (event.key === "Enter") event.preventDefault();
     });
-    this.filterSkills();
+    this.filterRows(tab, search.value);
   }
 
-  // Makes the window exactly as tall as the Skills tab needs, so the skill list ends level
+  // A Bond is an item that belongs to the Agent, so the sheet does not save it by itself.
+  // Like Delta Green's own buttons, this keeps the score between 0 and the Agent's CHA.
+  async saveBondScore(event) {
+    event.stopPropagation(); // Nothing on the Agent itself changed.
+    const input = event.currentTarget;
+    const bond = this.actor.items.get(input.closest("[data-item-id]").dataset.itemId);
+    const typed = Math.round(input.valueAsNumber); // Not a number when the box is empty.
+    const score = Number.isNaN(typed) ? bond.system.score : Math.clamp(typed, 0, Number(input.max));
+    input.value = score;
+    if (score !== bond.system.score) await bond.update({ "system.score": score });
+  }
+
+  // Makes the window exactly as tall as the Skills and Bonds tabs need, so the list ends level
   // with the boxes beside it. Fonts and other modules change the height a little, so it is
   // measured, and measured again over the next few frames while the window settles. After
   // that it stops, so it never undoes a player's own resizing.
   fitHeight(checksLeft = 5) {
-    const columns = this.element?.querySelector(".tab.skills.active .form104-columns");
-    if (this.isFitted || !columns) return;
+    const columns = this.element?.querySelector(".form104-columns");
+    // "offsetParent" is empty while the columns are hidden because another tab is open.
+    if (this.isFitted || !columns?.offsetParent) return;
     const needed = parseFloat(getComputedStyle(columns).minHeight);
-    const tab = columns.parentElement;
-    const available = tab.clientHeight - parseFloat(getComputedStyle(tab).paddingBottom);
+    const area = columns.parentElement;
+    const available = area.clientHeight - parseFloat(getComputedStyle(area).paddingBottom);
     if (Math.abs(needed - available) >= 1) {
       this.setPosition({ height: this.element.offsetHeight + needed - available });
     }
@@ -134,9 +177,9 @@ class Form104AgentSheet extends DGAgentSheet {
   }
 
   // Hides rows that do not match. The sheet is not redrawn, so typing stays fast.
-  filterSkills() {
-    const text = this.searchText.trim().toLowerCase();
-    for (const row of this.element.querySelectorAll(".form104-skill")) {
+  filterRows(tab, searchText) {
+    const text = searchText.trim().toLowerCase();
+    for (const row of tab.querySelectorAll(".form104-skill")) {
       const name = row.querySelector(".form104-skill-name").textContent;
       row.hidden = !name.toLowerCase().includes(text);
     }
@@ -154,6 +197,11 @@ class Form104AgentSheet extends DGAgentSheet {
     this.skillEditor.render({ force: true });
   }
 
+  static openBondEditor() {
+    this.bondEditor ??= new Form104BondEditor({ document: this.actor });
+    this.bondEditor.render({ force: true });
+  }
+
   static openRestWindow() {
     this.restWindow ??= new Form104RestWindow({ document: this.actor });
     this.restWindow.render({ force: true });
@@ -168,9 +216,9 @@ class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
     position: { width: 460, height: "auto" },
     sheetConfig: false,
     actions: {
-      typedSkillAction: Form104SkillEditor.runSheetAction,
-      specialTrainingAction: Form104SkillEditor.runSheetAction,
-      openStatsEdit: Form104SkillEditor.runSheetAction,
+      typedSkillAction: runSheetAction,
+      specialTrainingAction: runSheetAction,
+      openStatsEdit: runSheetAction,
     },
   };
 
@@ -193,10 +241,33 @@ class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
     return context;
   }
 
-  // Hands a click over to the same action on Delta Green's sheet.
-  static runSheetAction(event, target) {
-    const { sheet } = this.document;
-    return sheet.options.actions[target.dataset.action].call(sheet, event, target);
+}
+
+// The window behind the pencil icon on the Bonds tab.
+class Form104BondEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 460, height: "auto" },
+    sheetConfig: false,
+    actions: {
+      itemAction: runSheetAction,
+      clearBondDamage: runSheetAction,
+    },
+  };
+
+  static PARTS = {
+    editor: { template: `${TEMPLATES}/bond-editor.hbs` },
+  };
+
+  get title() {
+    return `Bonds: ${this.document.name}`;
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    context.bonds = this.document.itemTypes.bond;
+    context.hasDamagedBond = context.bonds.some((bond) => bond.system.hasBeenDamagedSinceLastHomeScene);
+    return context;
   }
 }
 
