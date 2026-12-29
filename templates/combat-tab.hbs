@@ -2,7 +2,9 @@
      main-area.hbs. styles/layout.css places the pieces here around them. --}}
 <div class="tab combat {{tabs.combat.cssClass}}" data-group="primary" data-tab="combat">
   <section class="form104-weapons">
-    <h3 class="form104-heading">{{localize "DG.Gear.Weapons"}}</h3>
+    <h3 class="form104-heading">{{localize "DG.Gear.Weapons"}}
+      {{#if canEdit}}<a class="fas fa-pencil" data-action="form104EditItems" data-item-type="weapon" data-tooltip="Add, edit or remove weapons" aria-label="Add, edit or remove weapons"></a>{{/if}}
+    </h3>
     <div class="form104-box form104-skills">
       <div class="form104-box-label form104-weapon-row">
         <span>Wpn</span>
@@ -11,9 +13,6 @@
         <span data-tooltip-text="{{localize 'DG.ItemWindow.Weapons.Lethality'}}">Lth</span>
         <span data-tooltip-text="{{localize 'DG.Gear.ArmorPiercing'}}">AP</span>
         <span>Ammo</span>
-        {{#if canEdit}}
-        <a class="fas fa-pencil" data-action="form104EditItems" data-item-type="weapon" data-tooltip="Add, edit or remove weapons" aria-label="Add, edit or remove weapons"></a>
-        {{/if}}
       </div>
       {{!-- Delta Green's code looks for "li.item" to let an item be dragged to another Agent. --}}
       <ol class="form104-item-list form104-weapon-list">
@@ -42,15 +41,14 @@
   </section>
 
   <section class="form104-armor">
-    <h3 class="form104-heading">{{localize "DG.Gear.Armor"}}</h3>
+    <h3 class="form104-heading">{{localize "DG.Gear.Armor"}}
+      {{#if canEdit}}<a class="fas fa-pencil" data-action="form104EditItems" data-item-type="armor" data-tooltip="Add, edit or remove armor" aria-label="Add, edit or remove armor"></a>{{/if}}
+    </h3>
     <div class="form104-box form104-skills">
       <div class="form104-box-label form104-armor-row">
         <span class="form104-armor-title">Armor</span>
         <span>{{localize "DG.Gear.Equipped"}}</span>
         <span>Rating</span>
-        {{#if canEdit}}
-        <a class="fas fa-pencil" data-action="form104EditItems" data-item-type="armor" data-tooltip="Add, edit or remove armor" aria-label="Add, edit or remove armor"></a>
-        {{/if}}
       </div>
       <ol class="form104-item-list form104-armor-list">
         {{#each actor.armor as |armor|}}
