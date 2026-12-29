@@ -12,15 +12,18 @@
       {{!-- Clicking the name or the value rolls it. --}}
       <div class="form104-statistics-grid">
         {{#each actor.system.statistics as |statistic key|}}
-        <div class="form104-box">
+        {{!-- The tooltip is HTML from statistic-tooltip.hbs. Foundry shows it, and adds the class
+             to it so that styles/tooltips.css applies. --}}
+        <div class="form104-box" data-tooltip="{{lookup @root.statisticTooltips key}}"
+          data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
           <label class="form104-box-label {{if_gt statistic.x5 0 'rollable' 'not-rollable'}}"
-            data-action="roll" data-rolltype="stat" data-key="{{key}}" data-tooltip="{{statistic.tooltip}}">
+            data-action="roll" data-rolltype="stat" data-key="{{key}}">
             {{localize (concat "DG.Attributes." key)}}
           </label>
           <div class="form104-box-value">
             {{!-- The effective value includes changes from active effects. --}}
             <a class="form104-current {{if_gt statistic.x5 0 'rollable' 'not-rollable'}} {{statistic.valueDisplayClass}}"
-              data-action="roll" data-rolltype="stat" data-key="{{key}}" data-tooltip="{{statistic.tooltip}}">{{statistic.effectiveValue}}</a>
+              data-action="roll" data-rolltype="stat" data-key="{{key}}">{{statistic.effectiveValue}}</a>
           </div>
         </div>
         {{/each}}

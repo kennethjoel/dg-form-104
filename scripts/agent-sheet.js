@@ -17,7 +17,9 @@ import createAgentResourceChatMessage, {
 import { createDGRollChatMessage } from "../../../systems/deltagreen/module/chat/dg-chat-card.js";
 import { createDGRollFromDataset } from "../../../systems/deltagreen/module/roll/roll.js";
 import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/melee-damage.js";
+import { collectRollTargetContributions } from "../../../systems/deltagreen/module/utils/roll-target-tooltip.js";
 import { DISORDER_OPTIONS, getDisorderLabel } from "../../../systems/deltagreen/module/profession/disorders.js";
+import STATISTIC_TEXT from "./statistic-text.js";
 
 const MODULE_ID = "dg-form-104";
 const TEMPLATES = `modules/${MODULE_ID}/templates`;
@@ -25,6 +27,7 @@ const HIDE_ZERO_SKILLS = "hideZeroSkills"; // The name of a setting, registered 
 // The tabs from left to right, by Delta Green's names. "motivations" is Bonds and "gear" is Equipment.
 const TAB_ORDER = ["skills", "motivations", "combat", "gear", "personal", "effects"];
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const { renderTemplate } = foundry.applications.handlebars; // Fills in a template and returns its HTML.
 
 // The kinds of items a pencil can open a window for. "list" is where Delta Green's sheet puts
 // the sorted items on the Agent. "hasPack" means that Delta Green has a list to pick from.
@@ -180,7 +183,33 @@ class Form104AgentSheet extends DGAgentSheet {
     context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
     context.unnatural = [readItems(this.actor, "tome"), readItems(this.actor, "ritual")];
     context.hasUnnatural = context.unnatural.some((group) => group.items.length > 0);
+    context.statisticTooltips = await this.prepareStatisticTooltips();
     return context;
+  }
+
+  // The HTML of each statistic's tooltip, by its key, such as "str". Delta Green's own
+  // tooltips are left as they are, because its original sheet still uses them.
+  async prepareStatisticTooltips() {
+    const tooltips = {};
+    // Active effects that change every statistic roll. Each has a "name" and a "modifier".
+    const effects = collectRollTargetContributions(this.actor, "system.rollTarget.statistics").map(
+      ({ name, modifier }) => ({ name, modifier: `${modifier > 0 ? "+" : "\u2212"}${Math.abs(modifier)}%` }),
+    );
+    for (const [key, statistic] of Object.entries(this.actor.system.statistics)) {
+      // Set up like a click would, without rolling, so the chance matches the one in chat.
+      const roll = createDGRollFromDataset({ rolltype: "stat", key }, { actor: this.actor });
+      tooltips[key] = await renderTemplate(`${TEMPLATES}/statistic-tooltip.hbs`, {
+        ...STATISTIC_TEXT[key],
+        label: `DG.Attributes.${key}`,
+        value: statistic.effectiveValue,
+        feature: statistic.distinguishing_feature?.trim(),
+        canRoll: statistic.x5 > 0,
+        baseChance: statistic.x5,
+        chance: roll.effectiveTarget,
+        effects,
+      });
+    }
+    return tooltips;
   }
 
   // The values for one row of the weapon list. The same roll that a click makes is set up
