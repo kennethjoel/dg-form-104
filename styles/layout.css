@@ -105,10 +105,11 @@
   .form104-box-label {
     padding: 4px;
     border-bottom: 1px solid var(--form104-line);
-    background: var(--form104-field);
+    background: var(--form104-header);
     font-size: 12px;
     font-weight: 600;
     text-align: center;
+    text-transform: uppercase;
     white-space: nowrap;
   }
 
@@ -172,7 +173,7 @@
   .form104-field-label {
     padding: 4px;
     border-right: 1px solid var(--form104-line);
-    background: var(--form104-field);
+    background: var(--form104-header);
     font-size: 11px;
     font-weight: 600;
     text-align: center;

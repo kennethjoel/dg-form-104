@@ -15,6 +15,8 @@
      --color-highlights to your accent color. The green is used without it. */
   --form104-accent: var(--color-highlights, #7da63f);
   --form104-accent-soft: color-mix(in srgb, var(--form104-accent) 25%, transparent);
+  /* Behind every header. Change it here to recolor them all, active tab included. */
+  --form104-header: var(--form104-accent-soft);
   --form104-background: #0b0a13;
   --form104-field: #1d1b28;
   --form104-text: #eceaf2;
@@ -73,6 +75,7 @@
     box-shadow: none;
     background: transparent;
     color: var(--form104-text-muted);
+    text-transform: uppercase;
   }
 
   .window-content .tabs [data-action="tab"]:hover {
@@ -80,7 +83,7 @@
   }
 
   .window-content .tabs [data-action="tab"].active {
-    background: var(--form104-accent-soft);
+    background: var(--form104-header);
     box-shadow: inset 0 -2px var(--form104-accent);
     color: var(--form104-text);
   }
@@ -96,10 +99,20 @@
     justify-content: flex-start;
     border-bottom: 2px solid var(--form104-accent);
     border-radius: 0;
-    background: none;
+    background: var(--form104-header);
     color: var(--form104-text);
     font-weight: 600;
     text-align: left;
+    text-transform: uppercase;
+  }
+
+  /* Column names above a list, such as Name and Damage. The Add button is not a header. */
+  .items-list .item-header {
+    text-transform: uppercase;
+  }
+
+  .items-list .item-header .action-pill {
+    text-transform: none;
   }
 
   .horizontal-bar-section-divider.skills-header .skills-header-title {
