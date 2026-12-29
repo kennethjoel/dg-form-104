@@ -1,9 +1,10 @@
-// The rearranged Agent sheet, and its windows for editing skills and Bonds and for resting.
+// The rearranged Agent sheet and its small windows.
 //
 // They build on Delta Green's own sheet. Rolling, resting, improving skills and
 // saving are still Delta Green's code. This file changes which HTML is shown and adds
-// the search boxes and the small windows. The one rule it applies itself is projecting
-// Sanity loss onto a Bond (Form104ProjectWindow), which Delta Green does not offer.
+// the search boxes and the small windows. It applies two rules itself, because Delta Green
+// does not offer them: projecting Sanity loss onto a Bond (Form104ProjectWindow) and
+// First Aid (Form104FirstAidWindow).
 
 // Delta Green does not offer its sheet class to modules, so it is imported by file
 // path. If a Delta Green update moves one of these files, only this script stops working:
@@ -14,6 +15,8 @@ import createAgentResourceChatMessage, {
   buildWillpowerChangeSpan,
 } from "../../../systems/deltagreen/module/chat/resource-chat.js";
 import { createDGRollChatMessage } from "../../../systems/deltagreen/module/chat/dg-chat-card.js";
+import { createDGRollFromDataset } from "../../../systems/deltagreen/module/roll/roll.js";
+import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/melee-damage.js";
 
 const TEMPLATES = "modules/dg-form-104/templates";
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -32,9 +35,13 @@ class Form104AgentSheet extends DGAgentSheet {
     classes: ["form104", "form104-sheet"],
     position: { width: 920, height: 410 },
     actions: {
+      form104EditAttributes: Form104AgentSheet.openAttributeEditor,
+      form104EditStatistics: Form104AgentSheet.openStatisticEditor,
       form104EditSkills: Form104AgentSheet.openSkillEditor,
       form104EditBonds: Form104AgentSheet.openBondEditor,
+      form104EditItems: Form104AgentSheet.openItemEditor,
       form104OpenProject: Form104AgentSheet.openProjectWindow,
+      form104OpenFirstAid: Form104AgentSheet.openFirstAidWindow,
       form104OpenRest: Form104AgentSheet.openRestWindow,
       form104ToggleFailed: Form104AgentSheet.toggleFailed,
     },
@@ -58,16 +65,26 @@ class Form104AgentSheet extends DGAgentSheet {
         `${TEMPLATES}/skills-tab.hbs`,
         `${TEMPLATES}/skill-row.hbs`,
         `${TEMPLATES}/bonds-tab.hbs`,
+        `${TEMPLATES}/combat-tab.hbs`,
         `${TEMPLATES}/personal-tab.hbs`,
       ],
       // Keeps the scroll position when the sheet redraws after a change.
-      scrollable: [".tab.skills .form104-skill-list", ".form104-bond-list", ".form104-personal"],
+      scrollable: [
+        ".tab.skills .form104-skill-list",
+        ".form104-bond-list",
+        ".form104-weapon-list",
+        ".form104-armor-list",
+        ".form104-personal",
+      ],
     },
   };
 
   // What was typed in the search box of each tab. Kept here because the boxes themselves
   // are replaced each time the sheet redraws.
   searchText = { skills: "", motivations: "" };
+
+  // The open windows for editing items, one for each kind.
+  itemEditors = {};
 
   // Collects the values that the templates can use.
   async _prepareContext(options) {
@@ -79,7 +96,25 @@ class Form104AgentSheet extends DGAgentSheet {
     context.hasFailedSkill = this.actor.system.sortedSkills.some((skill) => skill.failure);
     // Delta Green's sheet already adds "bonds".
     context.motivations = this.actor.itemTypes.motivation;
+    // Delta Green's sheet has already sorted "actor.weapons".
+    context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
     return context;
+  }
+
+  // The values for one row of the weapon list. The same roll that a click makes is set up
+  // here, without rolling it, so the chance shown always matches the one in chat.
+  prepareWeapon(item) {
+    const { skill, damage, lethality, armorPiercing } = item.system;
+    const roll = createDGRollFromDataset({ rolltype: "weapon", key: skill }, { actor: this.actor, item });
+    const hasDamage = !["", "0"].includes(String(damage ?? "").trim());
+    return {
+      item,
+      chance: roll.effectiveTarget,
+      // Melee weapons include the bonus or penalty from Strength.
+      damage: hasDamage ? appendMeleeDamageBonus(damage, this.actor, skill).toUpperCase() : "",
+      lethality: lethality > 0 ? lethality : null,
+      armorPiercing: armorPiercing > 0 ? armorPiercing : null,
+    };
   }
 
   // Names one tab differently from the original sheet, because only Bonds are left in it.
@@ -125,6 +160,12 @@ class Form104AgentSheet extends DGAgentSheet {
     for (const input of this.element.querySelectorAll(".form104-bond-score")) {
       input.addEventListener("change", (event) => this.saveBondScore(event));
     }
+    for (const input of this.element.querySelectorAll(".form104-ammo")) {
+      input.addEventListener("change", (event) => this.saveAmmo(event));
+    }
+    if (this.isEditable) {
+      for (const value of this.element.querySelectorAll("[data-attribute]")) this.setUpStepping(value);
+    }
   }
 
   setUpSearch(search) {
@@ -156,7 +197,40 @@ class Form104AgentSheet extends DGAgentSheet {
     if (score !== bond.system.score) await bond.update({ "system.score": score });
   }
 
-  // Makes the window exactly as tall as the Skills and Bonds tabs need, so the list ends level
+  // Left-click raises HP, WP or SAN by 1 and right-click lowers it. "pointerdown" is when the
+  // button goes down. A "click" also needs it to come up on the same element, and would get
+  // lost while clicking fast, because the sheet redraws after each change.
+  setUpStepping(value) {
+    value.addEventListener("pointerdown", (event) => {
+      const step = { 0: 1, 2: -1 }[event.button]; // 0 is the left button, 2 the right one.
+      if (step) this.stepAttribute(value.dataset.attribute, step);
+    });
+  }
+
+  // Each step waits for the one before it. Otherwise two fast clicks could both start from
+  // the same old value, and one of them would be lost.
+  stepAttribute(attribute, step) {
+    const takeStep = () => {
+      const { value, max } = this.actor.system[attribute];
+      const newValue = value + step;
+      if (newValue < 0 || (step > 0 && newValue > max)) return;
+      return this.actor.update({ [`system.${attribute}.value`]: newValue });
+    };
+    // The second "takeStep" runs if the step before it failed, so one error does not block the rest.
+    this.lastStep = Promise.resolve(this.lastStep).then(takeStep, takeStep);
+    return this.lastStep;
+  }
+
+  // Saved like a Bond's score, because a weapon is an item too. Delta Green stores ammo as
+  // text, so a note such as "2x15" also works.
+  async saveAmmo(event) {
+    event.stopPropagation();
+    const input = event.currentTarget;
+    const weapon = this.actor.items.get(input.closest("[data-item-id]").dataset.itemId);
+    await weapon.update({ "system.ammo": input.value.trim() });
+  }
+
+  // Makes the window exactly as tall as the Skills, Combat and Bonds tabs need, so the list ends level
   // with the boxes beside it. Fonts and other modules change the height a little, so it is
   // measured, and measured again over the next few frames while the window settles. After
   // that it stops, so it never undoes a player's own resizing.
@@ -203,6 +277,16 @@ class Form104AgentSheet extends DGAgentSheet {
   }
 
   // Foundry calls actions with "this" set to the sheet, even though they are static.
+  static openAttributeEditor() {
+    this.attributeEditor ??= new Form104AttributeEditor({ document: this.actor });
+    this.attributeEditor.render({ force: true });
+  }
+
+  static openStatisticEditor() {
+    this.statisticEditor ??= new Form104StatisticEditor({ document: this.actor });
+    this.statisticEditor.render({ force: true });
+  }
+
   static openSkillEditor() {
     this.skillEditor ??= new Form104SkillEditor({ document: this.actor });
     this.skillEditor.render({ force: true });
@@ -213,9 +297,25 @@ class Form104AgentSheet extends DGAgentSheet {
     this.bondEditor.render({ force: true });
   }
 
+  // "itemType" is the kind of item that the clicked pencil belongs to.
+  static openItemEditor(event, target) {
+    const { itemType } = target.dataset;
+    this.itemEditors[itemType] ??= new Form104ItemEditor({
+      document: this.actor,
+      itemType,
+      id: `{id}-${itemType}`, // Foundry fills in {id}. Two open windows cannot share one.
+    });
+    this.itemEditors[itemType].render({ force: true });
+  }
+
   static openProjectWindow() {
     this.projectWindow ??= new Form104ProjectWindow({ document: this.actor });
     this.projectWindow.render({ force: true });
+  }
+
+  static openFirstAidWindow() {
+    this.firstAidWindow ??= new Form104FirstAidWindow({ document: this.actor });
+    this.firstAidWindow.render({ force: true });
   }
 
   static openRestWindow() {
@@ -224,7 +324,84 @@ class Form104AgentSheet extends DGAgentSheet {
   }
 }
 
-// The window behind the pencil icon. DocumentSheetV2 redraws it when the Agent changes.
+// The window behind the pencil beside Attributes, for typing in HP, WP and SAN.
+class Form104AttributeEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 320, height: "auto" },
+    sheetConfig: false,
+    // Saves each value as soon as it is changed.
+    form: { handler: Form104AttributeEditor.save, submitOnChange: true, closeOnSubmit: false },
+  };
+
+  static PARTS = {
+    editor: { template: `${TEMPLATES}/value-editor.hbs` },
+  };
+
+  get title() {
+    return `Attributes: ${this.document.name}`;
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    context.rows = this.getRows();
+    context.note = this.note;
+    return context;
+  }
+
+  get note() {
+    return "On the sheet, left-click a value to raise it by 1 and right-click to lower it by 1.";
+  }
+
+  // One row for each value. "name" is also where the Agent stores it.
+  getRows() {
+    const { health, wp, sanity } = this.document.system;
+    const rows = [
+      { name: "system.health.value", label: "DG.Attributes.HP", value: health.value, max: health.max },
+      { name: "system.wp.value", label: "DG.Attributes.WP", value: wp.value, max: wp.max },
+    ];
+    // Follow the system setting that hides Sanity from players.
+    if (game.user.isGM || !game.settings.get("deltagreen", "keepSanityPrivate")) {
+      rows.push({ name: "system.sanity.value", label: "DG.Attributes.SAN", value: sanity.value, max: sanity.max });
+    }
+    return rows;
+  }
+
+  // Keeps each value between 0 and its maximum, if it has one. An empty box changes nothing.
+  static async save(event, form, formData) {
+    const changes = {};
+    for (const { name, value, max } of this.getRows()) {
+      const typed = formData.object[name] ?? "";
+      if (typed === "") continue;
+      const newValue = Math.clamp(Math.round(Number(typed)), 0, max ?? Infinity);
+      if (newValue !== value) changes[name] = newValue;
+    }
+    if (!foundry.utils.isEmpty(changes)) await this.document.update(changes);
+    await this.render(); // Shows the saved value if the typed one was out of range.
+  }
+}
+
+// The window behind the pencil beside Statistics. It works like the one for attributes,
+// with other rows. Statistics have no maximum here, because inhuman ones can be very high.
+class Form104StatisticEditor extends Form104AttributeEditor {
+  get title() {
+    return `Statistics: ${this.document.name}`;
+  }
+
+  get note() {
+    return "These are the values before active effects. Changing CHA also shifts every Bond.";
+  }
+
+  getRows() {
+    return Object.entries(this.document.system.statistics).map(([key, { value }]) => ({
+      name: `system.statistics.${key}.value`,
+      label: `DG.Attributes.${key}`,
+      value,
+    }));
+  }
+}
+
+// The window behind the pencil beside Training. DocumentSheetV2 redraws it when the Agent changes.
 class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   static DEFAULT_OPTIONS = {
     // "form104" is our theme. The first two bring in Delta Green's own Agent sheet styles.
@@ -283,6 +460,46 @@ class Form104BondEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
     const context = await super._prepareContext(options);
     context.bonds = this.document.itemTypes.bond;
     context.hasDamagedBond = context.bonds.some((bond) => bond.system.hasBeenDamagedSinceLastHomeScene);
+    return context;
+  }
+}
+
+// The windows behind the pencils on the Combat tab. "itemType" is "weapon" or "armor".
+class Form104ItemEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 460, height: "auto" },
+    sheetConfig: false,
+    actions: {
+      itemAction: runSheetAction,
+      browsePack: runSheetAction,
+      toggleItemSortMode: runSheetAction,
+    },
+  };
+
+  static PARTS = {
+    editor: { template: `${TEMPLATES}/item-editor.hbs` },
+  };
+
+  get title() {
+    return `${this.itemLabel}: ${this.document.name}`;
+  }
+
+  get itemLabel() {
+    return this.options.itemType === "weapon" ? "Weapons" : "Armor";
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const { itemType } = this.options;
+    const actor = this.document;
+
+    // Delta Green's sheet sorts the items and puts them on the Agent.
+    actor.sheet._prepareCharacterItems();
+    context.items = itemType === "weapon" ? actor.weapons : actor.armor;
+    context.isAlphabetical = actor.system.settings.sorting[`${itemType}SortAlphabetical`];
+    context.itemType = itemType;
+    context.itemLabel = this.itemLabel;
     return context;
   }
 }
@@ -362,6 +579,108 @@ class Form104ProjectWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
       token: actor.sheet.token,
       roll,
       rollLabel: `<b>${isProjected ? "Projected" : "Failed to project"} onto ${name}.</b><br>Spent ${spent}.<br>${result}`,
+      content: "",
+    });
+  }
+}
+
+// The window behind the Apply First Aid button, on the sheet of the injured Agent.
+class Form104FirstAidWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 400, height: "auto" },
+    sheetConfig: false,
+    form: { handler: Form104FirstAidWindow.apply, submitOnChange: false, closeOnSubmit: false },
+  };
+
+  static PARTS = {
+    firstAid: { template: `${TEMPLATES}/first-aid-window.hbs` },
+  };
+
+  get title() {
+    return `First Aid: ${this.document.name}`;
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const actor = this.document;
+    const { health, physical } = actor.system;
+    context.actor = actor;
+    context.health = health;
+    context.healers = this.getHealers();
+    context.isDead = health.value <= 0;
+    context.isUnhurt = health.value >= health.max;
+    context.wasAttempted = physical.firstAidAttempted;
+
+    // The window redraws when the Agent changes. Keep what was already filled in.
+    for (const name of ["healerId", "otherSkill", "bonus"]) {
+      context[name] = this.element?.querySelector(`[name=${name}]`)?.value;
+    }
+    return context;
+  }
+
+  // The injured Agent, then every other Agent that belongs to a player.
+  getHealers() {
+    const patient = this.document;
+    const others = game.actors.filter(
+      (actor) => actor.type === "agent" && actor.hasPlayerOwner && actor.id !== patient.id,
+    );
+    return [patient, ...others];
+  }
+
+  // The rule: one First Aid roll for each injury. A success restores 1D4 HP. A critical or
+  // a fumble has no extra effect here, but the chat message names it for the Handler.
+  static async apply(event, form, formData) {
+    const patient = this.document;
+    const { health, physical } = patient.system;
+    const { healerId, otherSkill, bonus } = formData.object;
+    if (physical.firstAidAttempted || health.value <= 0 || health.value >= health.max) return;
+
+    // Not found when "Someone else" was chosen.
+    const healer = this.getHealers().find((actor) => actor.id === healerId);
+    if (!healer && !(Number(otherSkill) > 0)) {
+      ui.notifications.warn("Enter the First Aid skill of the person giving aid.");
+      return;
+    }
+    await this.close(); // First, so that a double click cannot roll twice.
+
+    // Someone without a sheet rolls against the typed number. A luck roll fits, because it
+    // ignores the injured Agent's own skills and penalties. Only its name and target change.
+    const roll = healer
+      ? createDGRollFromDataset({ rolltype: "skill", key: "first_aid" }, { actor: healer })
+      : createDGRollFromDataset({ rolltype: "luck", key: "luck" }, { actor: patient });
+    if (!healer) roll.target = Math.floor(Number(otherSkill));
+    // escapeHTML shows a name as plain text, even if it contains HTML.
+    const name = foundry.utils.escapeHTML(patient.name);
+    roll.localizedKey = `${game.i18n.localize("DG.Skills.first_aid")} on ${name}`;
+    roll.modifier += Math.trunc(Number(bonus)) || 0;
+
+    // A failed roll gives the healer's skill a red dot, but Foundry only lets players change
+    // their own Agents. Without a path, Delta Green skips the dot instead of failing.
+    const canMarkSkill = !healer || healer.isOwner;
+    if (!canMarkSkill) roll.skillPath = null;
+
+    await roll.evaluate();
+    // Before the chat message, so that nobody can try again while the dice are still rolling.
+    await patient.update({ "system.physical.firstAidAttempted": true });
+    await roll.toChat();
+
+    if (!roll.isSuccess) {
+      if (!canMarkSkill && game.settings.get("deltagreen", "skillFailure")) {
+        ui.notifications.info(`${healer.name}'s player can mark First Aid as failed on their own sheet.`);
+      }
+      return;
+    }
+
+    const healing = await new Roll("1d4").evaluate();
+    const { value, max } = patient.system.health; // Read again, in case it changed meanwhile.
+    const newValue = Math.min(max, value + healing.total);
+    await patient.update({ "system.health.value": newValue });
+    await createDGRollChatMessage({
+      actor: patient,
+      token: patient.sheet.token,
+      roll: healing,
+      rollLabel: `<b>${name} received First Aid.</b><br>Regained <b>${newValue - value}</b> HP, now ${newValue} of ${max}.`,
       content: "",
     });
   }

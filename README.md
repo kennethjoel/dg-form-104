@@ -3,7 +3,7 @@
 A Foundry VTT module for the Delta Green system. It adds a
 rearranged Agent sheet with dark and light themes that match [Carolingian UI](https://github.com/crlngn/crlngn-ui).
 The sun or moon icon in the sheet's title bar switches between them.
-Carolingian UI is optional. When it is active, the sheet uses its accent color and font.
+Carolingian UI is optional. When it is active, the sheet uses its font.
 
 | File | Purpose |
 | --- | --- |
@@ -11,7 +11,7 @@ Carolingian UI is optional. When it is active, the sheet uses its accent color a
 | `styles/agent-sheet.css` | The look. Both sets of colors are at the top. |
 | `styles/layout.css` | Where things sit on the rearranged sheet and in its small windows. |
 | `scripts/main.js` | The title bar icon, and remembering which theme each player chose. |
-| `scripts/agent-sheet.js` | The rearranged sheet, the skill and Bond lists with their search boxes, and the small windows. |
+| `scripts/agent-sheet.js` | The rearranged sheet, the skill, weapon, armor and Bond lists, and the small windows. |
 | `templates/` | The HTML that the sheet and its windows are filled in from. |
 
 ## Install for development (Windows)
@@ -46,7 +46,7 @@ pick **Form 104 Agent Sheet** in the same place.
 
 - Agent sheet only. NPC, vehicle and item sheets and dialogs keep their usual look.
 - Rolls, rules and saved character data are still Delta Green's. The module only shows them differently,
-  with one exception: it can project Sanity loss onto a Bond, a rule that Delta Green's system does not include.
+  with two exceptions that Delta Green's system does not include: projecting Sanity loss onto a Bond, and First Aid.
 - The sheet builds on Delta Green's own sheet code (tested against version 2.0.1), so check it
   after each Delta Green update.
 - No build step.

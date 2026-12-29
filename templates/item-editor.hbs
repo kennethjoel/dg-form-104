@@ -1,0 +1,21 @@
+{{!-- The windows behind the pencils on the Combat tab, for weapons and for armor. Delta
+     Green's code looks for the class "item" around each button. --}}
+<div class="form104-editor-body">
+  {{#each items as |item|}}
+  <div class="form104-editor-row item" data-item-id="{{item.id}}">
+    <img src="{{item.img}}" alt="">
+    <span class="form104-editor-name">{{item.name}}</span>
+    <a class="fas fa-edit" data-action="itemAction" data-action-type="edit" data-tooltip="Edit" aria-label="Edit {{item.name}}"></a>
+    <a class="fas fa-trash" data-action="itemAction" data-action-type="delete" data-tooltip="Delete" aria-label="Delete {{item.name}}"></a>
+  </div>
+  {{else}}
+  <p>None yet.</p>
+  {{/each}}
+  <div class="form104-actions item">
+    <a class="action-pill" data-action="itemAction" data-action-type="create" data-item-type="{{itemType}}"><i class="fas fa-plus"></i> Add New</a>
+    <a class="action-pill" data-action="browsePack" data-pack-type="{{itemType}}" data-tooltip="Opens Delta Green's list. Drag an entry from it onto the Agent sheet."><i class="fas fa-search"></i> Browse {{itemLabel}}</a>
+    <a class="action-pill" data-action="toggleItemSortMode" data-gear-type="{{itemType}}">
+      {{#if isAlphabetical}}<i class="fas fa-arrow-down-a-z"></i> Sorted by Name{{else}}<i class="fas fa-arrow-down-short-wide"></i> Custom Order{{/if}}
+    </a>
+  </div>
+</div>

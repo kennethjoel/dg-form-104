@@ -1,16 +1,15 @@
 {{!-- The Skills tab: the list to the right of the attributes. --}}
 <div class="tab skills {{tabs.skills.cssClass}}" data-group="primary" data-tab="skills">
   <section class="form104-training">
-    <h3 class="form104-heading">Training</h3>
+    <h3 class="form104-heading">Training
+      {{#if canEdit}}<a class="fas fa-pencil" data-action="form104EditSkills" data-tooltip="Special training, custom skills and features" aria-label="Special training, custom skills and features"></a>{{/if}}
+    </h3>
     <div class="form104-box form104-skills">
       <div class="form104-box-label form104-skills-header">
         {{!-- The tooltips for this and the dice are added in scripts/agent-sheet.js. --}}
         <span class="form104-failed-header" aria-label="Failed skill checks"><i class="fas fa-circle"></i></span>
         <span class="form104-skills-title">Skill</span>
         <span>Value</span>
-        {{#if canEdit}}
-        <a class="fas fa-pencil" data-action="form104EditSkills" data-tooltip="Special training, custom skills and features" aria-label="Special training, custom skills and features"></a>
-        {{/if}}
       </div>
 
       <div class="form104-skill-list">

@@ -33,6 +33,17 @@
     text-transform: uppercase;
   }
 
+  /* The pencil beside a heading. "absolute" keeps it from pushing the words off center. */
+  .form104-heading a {
+    position: absolute;
+    margin: 3px 0 0 8px;
+    font-size: 12px;
+  }
+
+  .form104-heading a:hover {
+    color: var(--form104-accent);
+  }
+
   /* Something that has no effect right now. */
   .form104-disabled {
     opacity: 0.5;
@@ -144,11 +155,6 @@
     --input-background-color: var(--form104-field);
   }
 
-  .form104-box-value .ae-input-host {
-    width: 100%;
-    height: 100%;
-  }
-
   /* ---- Header row ---- */
 
   .form104-header {
@@ -203,7 +209,7 @@
     padding-right: 8px;
   }
 
-  /* ---- Skills and Bonds tabs ---- */
+  /* ---- Skills, Combat and Bonds tabs ---- */
 
   /* The content reaches the window's edge and is padded from the inside. Without
      that, the glow around the dice would be cut off. */
@@ -227,7 +233,7 @@
     overflow-y: auto; /* Only scrolls if the window is made very short. */
   }
 
-  /* Hidden while a tab outside it is open, such as Combat. */
+  /* Hidden while a tab outside it is open, such as Personal. */
   .form104-main:not(:has(.tab.active)) {
     display: none;
   }
@@ -250,11 +256,12 @@
   }
 
   /* Statistics, attributes and the list side by side, with a row of buttons below.
-     The list takes all extra width, so the boxes never stretch. */
+     The list takes all extra width, so the boxes never stretch. The first column is as
+     wide as three statistics, so nothing moves when Combat puts its weapons there. */
   .form104-columns {
     display: grid;
     flex: 1;
-    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-columns: calc(3 * var(--form104-square) + 2 * var(--form104-gap)) auto minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) 30px;
     gap: 12px 22px;
     /* Heading (26), two rows of boxes, and the row of buttons (12 + 30).
@@ -268,6 +275,15 @@
     gap: 8px;
     min-height: 0;
   }
+
+  /* Row / column. Set by hand, because what is in the first column changes with the tab. */
+  .form104-statistics,
+  .form104-weapons { grid-area: 1 / 1; }
+  .form104-attributes { grid-area: 1 / 2; }
+  .form104-armor { grid-area: 1 / 3; }
+  .form104-luck { grid-area: 2 / 1; }
+  .form104-condition { grid-area: 2 / 2; }
+  .form104-first-aid { grid-area: 2 / 3; }
 
   .form104-statistics-grid {
     display: grid;
@@ -296,9 +312,27 @@
     min-width: 0;
   }
 
-  /* Delta Green puts a slash between the two. The line replaces it. */
-  .form104-split > span {
-    display: none;
+  /* A value to click: statistics roll, and HP, WP and SAN go up or down. */
+  .form104-current {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-size: 20px;
+    user-select: none; /* Fast clicking would otherwise select the number. */
+  }
+
+  .form104-current:hover {
+    background: var(--form104-accent-soft);
+    text-shadow: none;
+  }
+
+  /* The same colors that Delta Green uses for this. */
+  .form104-current.form104-breaking-point-hit {
+    background: rgb(117, 0, 0);
+    color: white;
+    font-weight: bold;
   }
 
   .form104-split .max-resource-value {
@@ -361,8 +395,16 @@
   .form104-skills-header {
     display: flex;
     gap: 10px;
-    padding: 4px 12px 4px 8px;
+    padding: 4px 13px 4px 8px;
     text-align: left;
+    overflow: hidden;
+  }
+
+  /* Leaves the same room for a scroll bar in both, so "Value" sits right above the values. */
+  .form104-skills-header,
+  .form104-skill-list {
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
   }
 
   .form104-skills-title {
@@ -384,7 +426,6 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    scrollbar-gutter: stable;
   }
 
   ol.form104-skill-group {
@@ -501,6 +542,163 @@
     text-align: center;
   }
 
+  /* ---- Combat tab ---- */
+
+  /* "contents" makes the browser treat the pieces of this tab as if they sat directly in
+     the columns, so they can go on both sides of the attributes. */
+  .form104-main .tab.combat.active {
+    display: contents;
+  }
+
+  /* On Combat, weapons replace statistics and wounds replace adaptations. */
+  .form104-columns:has(.tab.combat.active) :is(.form104-statistics, .form104-adaptations),
+  .form104-columns:not(:has(.tab.combat.active)) .form104-wounds {
+    display: none;
+  }
+
+  .form104-wounds .form104-box-label {
+    padding-left: 12px;
+    text-align: left;
+  }
+
+  .form104-wounds textarea {
+    --input-background-color: transparent;
+    --input-border-color: transparent;
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 4px 12px;
+    font-size: 13px;
+    resize: none;
+  }
+
+  .form104-wounds textarea:hover:enabled,
+  .form104-wounds textarea:focus {
+    --input-background-color: var(--form104-field);
+  }
+
+  .form104-item-list {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  /* The headers and the rows use the same column widths, so they line up. The last
+     column leaves room for the scroll bar. */
+  .form104-weapon-row,
+  .form104-armor-row {
+    display: grid;
+    flex: none;
+    align-items: center;
+    text-align: center;
+  }
+
+  .form104-weapon-row {
+    grid-template-columns: 32px 40px minmax(0, 1fr) 36px 24px 40px 10px;
+    padding-left: 8px;
+  }
+
+  .form104-armor-row {
+    grid-template-columns: 28px minmax(0, 1fr) 62px 50px 10px;
+    padding-left: 10px;
+  }
+
+  .form104-box-label:is(.form104-weapon-row, .form104-armor-row) {
+    padding-top: 4px;
+    padding-right: 0;
+    padding-bottom: 4px;
+    font-size: 11px;
+  }
+
+  .form104-box-label:is(.form104-weapon-row, .form104-armor-row),
+  .form104-wounds .form104-box-label {
+    box-sizing: border-box;
+    height: 24px; /* Level with the header of HP. */
+    line-height: 15px;
+  }
+
+  .form104-weapon-row > :first-child {
+    text-align: left;
+  }
+
+  .form104-armor-title {
+    grid-column: 1 / 3;
+    text-align: left;
+  }
+
+  li:is(.form104-weapon-row, .form104-armor-row) {
+    height: 27px; /* Exactly five rows fit at the default size. */
+    margin: 0;
+    border: none;
+    font-size: 13px;
+  }
+
+  li:is(.form104-weapon-row, .form104-armor-row):hover {
+    background: var(--form104-accent-soft);
+  }
+
+  .form104-item-list img {
+    display: block;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 2px;
+    object-fit: cover;
+  }
+
+  .form104-weapon-row a:hover img {
+    outline: 1px solid var(--form104-accent);
+  }
+
+  .form104-weapon-row > *,
+  .form104-item-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .form104-weapon-row > a:has(img) {
+    overflow: visible; /* The outline reaches outside. */
+  }
+
+  .form104-item-name {
+    text-align: left;
+  }
+
+  .form104-muted {
+    color: var(--form104-text-muted);
+  }
+
+  .form104-ammo.form104-skill-value {
+    width: 100%;
+    padding: 0 2px;
+    text-align: center;
+  }
+
+  /* Fills its cell, so it is easy to click. */
+  .form104-equipped {
+    align-self: stretch;
+    color: var(--form104-accent);
+    font-size: 11px;
+    line-height: 27px;
+  }
+
+  .form104-unequipped > :not(.form104-equipped) {
+    opacity: 0.45;
+  }
+
+  .form104-unequipped .form104-equipped i {
+    opacity: 0;
+  }
+
+  .form104-unequipped .form104-equipped[data-action]:hover i {
+    opacity: 0.45;
+  }
+
   /* ---- Search box and buttons ---- */
 
   .form104-training-tools {
@@ -541,8 +739,7 @@
     box-shadow: 0 0 10px 8px color-mix(in srgb, var(--form104-accent) 45%, transparent);
   }
 
-  .form104-improve:hover,
-  .form104-skills-header a:hover {
+  .form104-improve:hover {
     color: var(--form104-accent);
   }
 
@@ -597,6 +794,10 @@
     flex: 0 0 40px;
     padding: 0;
     border-left: 1px solid var(--form104-line);
+  }
+
+  .form104-first-aid a {
+    gap: 6px;
   }
 
   .form104-split-button input[type="checkbox"] {
@@ -685,6 +886,12 @@
     font-size: 13px;
   }
 
+  .form104-editor-row img {
+    width: 24px;
+    height: 24px;
+    border: none;
+  }
+
   .form104-editor-name {
     flex: 1;
     min-width: 0;
@@ -698,11 +905,25 @@
     margin: 0;
   }
 
+  .form104-value-row input {
+    width: 70px;
+    text-align: center;
+  }
+
+  .form104-value-row > input + span {
+    width: 44px;
+  }
+
   .form104-editor-row select {
     border: 1px solid var(--form104-line);
     border-radius: var(--form104-radius);
     background: var(--form104-field);
     color: var(--form104-text);
+  }
+
+  /* Only asked for when the person giving aid has no sheet. */
+  .form104-editor-body:not(:has(option[value="other"]:checked)) .form104-other-skill {
+    display: none;
   }
 
   .form104-editor-body button {

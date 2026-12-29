@@ -1,0 +1,12 @@
+{{!-- The windows behind the pencils beside Statistics and Attributes. Changing a value runs
+     "save" in Form104AttributeEditor, in scripts/agent-sheet.js. --}}
+<div class="form104-editor-body">
+  {{#each rows as |row|}}
+  <label class="form104-editor-row form104-value-row">
+    <span class="form104-editor-name">{{localize row.label}}</span>
+    <input type="number" name="{{row.name}}" value="{{row.value}}" min="0" max="{{row.max}}" step="1">
+    {{#if row.max}}<span>of {{row.max}}</span>{{/if}}
+  </label>
+  {{/each}}
+  <p>{{note}}</p>
+</div>
