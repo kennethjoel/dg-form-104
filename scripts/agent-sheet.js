@@ -26,6 +26,33 @@ const HIDE_ZERO_SKILLS = "hideZeroSkills"; // The name of a setting, registered 
 const TAB_ORDER = ["skills", "motivations", "combat", "gear", "personal", "effects"];
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
+// The kinds of items a pencil can open a window for. "list" is where Delta Green's sheet puts
+// the sorted items on the Agent. "hasPack" means that Delta Green has a list to pick from.
+const ITEM_KINDS = {
+  weapon: { label: "Weapons", list: "weapons", hasPack: true },
+  armor: { label: "Armor", list: "armor", hasPack: true },
+  gear: { label: "Gear", list: "gear" },
+  tome: { label: "Tomes", list: "tomes" },
+  ritual: { label: "Rituals", list: "rituals" },
+};
+
+// One kind of item on an Agent, ready for a template. Until the Handler reveals a tome or
+// ritual, players see "???" instead of its name, as in Delta Green.
+function readItems(actor, type) {
+  const { label, list, hasPack } = ITEM_KINDS[type];
+  const items = actor[list].map((item) => {
+    const isSecret = item.system.revealed === false; // Other kinds do not have "revealed".
+    return {
+      id: item.id,
+      img: item.img,
+      name: isSecret && !game.user.isGM ? "???" : item.name,
+      isSecret: isSecret && game.user.isGM,
+    };
+  });
+  const isAlphabetical = actor.system.settings.sorting[`${type}SortAlphabetical`];
+  return { type, label, hasPack, items, isAlphabetical };
+}
+
 // Used by the small windows: hands a click over to the same action on the Agent's sheet.
 function runSheetAction(event, target) {
   const { sheet } = this.document;
@@ -105,6 +132,7 @@ class Form104AgentSheet extends DGAgentSheet {
         `${TEMPLATES}/skill-row.hbs`,
         `${TEMPLATES}/bonds-tab.hbs`,
         `${TEMPLATES}/combat-tab.hbs`,
+        `${TEMPLATES}/gear-tab.hbs`,
         `${TEMPLATES}/personal-tab.hbs`,
       ],
       // Keeps the scroll position when the sheet redraws after a change.
@@ -113,6 +141,9 @@ class Form104AgentSheet extends DGAgentSheet {
         ".form104-bond-list",
         ".form104-weapon-list",
         ".form104-armor-list",
+        ".form104-gear-list",
+        ".form104-tome-list",
+        ".form104-ritual-list",
         ".form104-notes .editor-content",
         ".form104-motivation-list",
         ".form104-disorder-list",
@@ -122,7 +153,7 @@ class Form104AgentSheet extends DGAgentSheet {
 
   // What was typed in the search box of each tab. Kept here because the boxes themselves
   // are replaced each time the sheet redraws.
-  searchText = { skills: "", motivations: "" };
+  searchText = { skills: "", motivations: "", gear: "" };
 
   // Whether the pencils beside Background and Notes are switched on. Off when the sheet opens.
   isEditingBackground = false;
@@ -145,6 +176,8 @@ class Form104AgentSheet extends DGAgentSheet {
     Object.assign(context, readPsychology(this.actor)); // Adds "motivations" and "disorders".
     // Delta Green's sheet has already sorted "actor.weapons".
     context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
+    context.unnatural = [readItems(this.actor, "tome"), readItems(this.actor, "ritual")];
+    context.hasUnnatural = context.unnatural.some((group) => group.items.length > 0);
     return context;
   }
 
@@ -378,7 +411,7 @@ class Form104AgentSheet extends DGAgentSheet {
     await weapon.update({ "system.ammo": input.value.trim() });
   }
 
-  // Makes the window exactly as tall as the Skills, Combat and Bonds tabs need, so the list ends level
+  // Makes the window exactly as tall as the tabs with attributes need, so the list ends level
   // with the boxes beside it. Fonts and other modules change the height a little, so it is
   // measured, and measured again over the next few frames while the window settles. After
   // that it stops, so it never undoes a player's own resizing.
@@ -414,8 +447,8 @@ class Form104AgentSheet extends DGAgentSheet {
   filterRows(tab, searchText) {
     const text = searchText.trim().toLowerCase();
     const hidesZero = game.settings.get(MODULE_ID, HIDE_ZERO_SKILLS);
-    for (const row of tab.querySelectorAll(".form104-skill")) {
-      const name = row.querySelector(".form104-skill-name").textContent;
+    for (const row of tab.querySelectorAll(".form104-skill, li.form104-gear-row")) {
+      const name = row.querySelector(".form104-skill-name, .form104-item-name").textContent;
       const isZero = row.matches(".form104-untrained:not(:has(.form104-failed))");
       row.hidden = text ? !name.toLowerCase().includes(text) : hidesZero && isZero;
     }
@@ -430,6 +463,13 @@ class Form104AgentSheet extends DGAgentSheet {
   static toggleFailed(event, target) {
     const { path } = target.dataset;
     return this.actor.update({ [path]: !foundry.utils.getProperty(this.actor, path) });
+  }
+
+  // Delta Green calls this to add an item. New tomes and rituals start hidden from players,
+  // so a player could not even name the one they just added. Theirs are revealed right away.
+  async _onItemCreate(type) {
+    const [item] = await super._onItemCreate(type);
+    if (item.system.revealed === false && !game.user.isGM) await item.update({ "system.revealed": true });
   }
 
   // Foundry calls actions with "this" set to the sheet, even though they are static.
@@ -630,7 +670,8 @@ class Form104BondEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   }
 }
 
-// The windows behind the pencils on the Combat tab. "itemType" is "weapon" or "armor".
+// The windows behind the pencils on the Combat and Equipment tabs. "itemType" is one of
+// ITEM_KINDS, or "unnatural" for tomes and rituals together.
 class Form104ItemEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
@@ -648,11 +689,9 @@ class Form104ItemEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   };
 
   get title() {
-    return `${this.itemLabel}: ${this.document.name}`;
-  }
-
-  get itemLabel() {
-    return this.options.itemType === "weapon" ? "Weapons" : "Armor";
+    const { itemType } = this.options;
+    const label = itemType === "unnatural" ? "Tomes and Rituals" : ITEM_KINDS[itemType].label;
+    return `${label}: ${this.document.name}`;
   }
 
   async _prepareContext(options) {
@@ -662,10 +701,10 @@ class Form104ItemEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
 
     // Delta Green's sheet sorts the items and puts them on the Agent.
     actor.sheet._prepareCharacterItems();
-    context.items = itemType === "weapon" ? actor.weapons : actor.armor;
-    context.isAlphabetical = actor.system.settings.sorting[`${itemType}SortAlphabetical`];
-    context.itemType = itemType;
-    context.itemLabel = this.itemLabel;
+    const types = itemType === "unnatural" ? ["tome", "ritual"] : [itemType];
+    context.groups = types.map((type) => readItems(actor, type));
+    context.hasHeadings = types.length > 1;
+    context.isGear = itemType === "gear"; // Offers to add the first tome or ritual.
     return context;
   }
 }

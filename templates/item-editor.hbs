@@ -1,7 +1,10 @@
-{{!-- The windows behind the pencils on the Combat tab, for weapons and for armor. Delta
-     Green's code looks for the class "item" around each button. --}}
+{{!-- The windows behind the pencils on the Combat and Equipment tabs. "groups" has one entry for
+     each kind of item in the window. Delta Green's code looks for the class "item" around
+     each button. --}}
 <div class="form104-editor-body">
-  {{#each items as |item|}}
+  {{#each groups as |group|}}
+  {{#if @root.hasHeadings}}<h3 class="form104-heading">{{group.label}}</h3>{{/if}}
+  {{#each group.items as |item|}}
   <div class="form104-editor-row item" data-item-id="{{item.id}}">
     <img src="{{item.img}}" alt="">
     <span class="form104-editor-name">{{item.name}}</span>
@@ -12,10 +15,22 @@
   <p>None yet.</p>
   {{/each}}
   <div class="form104-actions item">
-    <a class="action-pill" data-action="itemAction" data-action-type="create" data-item-type="{{itemType}}"><i class="fas fa-plus"></i> Add New</a>
-    <a class="action-pill" data-action="browsePack" data-pack-type="{{itemType}}" data-tooltip="Opens Delta Green's list. Drag an entry from it onto the Agent sheet."><i class="fas fa-search"></i> Browse {{itemLabel}}</a>
-    <a class="action-pill" data-action="toggleItemSortMode" data-gear-type="{{itemType}}">
-      {{#if isAlphabetical}}<i class="fas fa-arrow-down-a-z"></i> Sorted by Name{{else}}<i class="fas fa-arrow-down-short-wide"></i> Custom Order{{/if}}
+    <a class="action-pill" data-action="itemAction" data-action-type="create" data-item-type="{{group.type}}"><i class="fas fa-plus"></i> Add New</a>
+    {{#if group.hasPack}}
+    <a class="action-pill" data-action="browsePack" data-pack-type="{{group.type}}" data-tooltip="Opens Delta Green's list. Drag an entry from it onto the Agent sheet."><i class="fas fa-search"></i> Browse {{group.label}}</a>
+    {{/if}}
+    <a class="action-pill" data-action="toggleItemSortMode" data-gear-type="{{group.type}}">
+      {{#if group.isAlphabetical}}<i class="fas fa-arrow-down-a-z"></i> Sorted by Name{{else}}<i class="fas fa-arrow-down-short-wide"></i> Custom Order{{/if}}
     </a>
   </div>
+  {{/each}}
+
+  {{#if isGear}}
+  <h3 class="form104-heading">Tomes and Rituals</h3>
+  <p>Once your Agent has one, these take the place of Statistics on the Equipment tab, with their own pencil.</p>
+  <div class="form104-actions item">
+    <a class="action-pill" data-action="itemAction" data-action-type="create" data-item-type="tome"><i class="fas fa-plus"></i> Add Tome</a>
+    <a class="action-pill" data-action="itemAction" data-action-type="create" data-item-type="ritual"><i class="fas fa-plus"></i> Add Ritual</a>
+  </div>
+  {{/if}}
 </div>

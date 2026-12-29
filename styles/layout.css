@@ -209,7 +209,7 @@
     padding-right: 8px;
   }
 
-  /* ---- Skills, Combat and Bonds tabs ---- */
+  /* ---- Skills, Bonds, Combat and Equipment tabs ---- */
 
   /* The content reaches the window's edge and is padded from the inside. Without
      that, the glow around the dice would be cut off. */
@@ -278,12 +278,16 @@
 
   /* Row / column. Set by hand, because what is in the first column changes with the tab. */
   .form104-statistics,
-  .form104-weapons { grid-area: 1 / 1; }
+  .form104-weapons,
+  .form104-unnatural { grid-area: 1 / 1; }
   .form104-attributes { grid-area: 1 / 2; }
-  .form104-armor { grid-area: 1 / 3; }
-  .form104-luck { grid-area: 2 / 1; }
+  .form104-armor,
+  .form104-gear { grid-area: 1 / 3; }
+  .form104-luck,
+  .form104-ritual { grid-area: 2 / 1; }
   .form104-condition { grid-area: 2 / 2; }
-  .form104-first-aid { grid-area: 2 / 3; }
+  .form104-first-aid,
+  .form104-gear-tools { grid-area: 2 / 3; }
 
   .form104-statistics-grid {
     display: grid;
@@ -574,7 +578,7 @@
 
   /* "contents" makes the browser treat the pieces of this tab as if they sat directly in
      the columns, so they can go on both sides of the attributes. */
-  .form104-main .tab.combat.active {
+  .form104-main .tab:is(.combat, .gear).active {
     display: contents;
   }
 
@@ -617,7 +621,8 @@
   /* The headers and the rows use the same column widths, so they line up. The last
      column leaves room for the scroll bar. */
   .form104-weapon-row,
-  .form104-armor-row {
+  .form104-armor-row,
+  .form104-gear-row {
     display: grid;
     flex: none;
     align-items: center;
@@ -634,14 +639,19 @@
     padding-left: 10px;
   }
 
-  .form104-box-label:is(.form104-weapon-row, .form104-armor-row) {
+  .form104-gear-row {
+    grid-template-columns: 28px minmax(0, 1fr) 62px 10px;
+    padding-left: 10px;
+  }
+
+  .form104-box-label:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row) {
     padding-top: 4px;
     padding-right: 0;
     padding-bottom: 4px;
     font-size: 11px;
   }
 
-  .form104-box-label:is(.form104-weapon-row, .form104-armor-row),
+  .form104-box-label:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row),
   .form104-wounds .form104-box-label {
     box-sizing: border-box;
     height: 24px; /* Level with the header of HP. */
@@ -657,14 +667,14 @@
     text-align: left;
   }
 
-  li:is(.form104-weapon-row, .form104-armor-row) {
+  li:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row) {
     height: 27px; /* Exactly five rows fit at the default size. */
     margin: 0;
     border: none;
     font-size: 13px;
   }
 
-  li:is(.form104-weapon-row, .form104-armor-row):hover {
+  li:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row):hover {
     background: var(--form104-accent-soft);
   }
 
@@ -725,6 +735,33 @@
 
   .form104-unequipped .form104-equipped[data-action]:hover i {
     opacity: 0.45;
+  }
+
+  /* ---- Equipment tab ---- */
+
+  /* Once the Agent has a tome or ritual, they replace statistics, and the button for
+     activating a ritual replaces the one for luck. */
+  .form104-columns:has(.tab.gear.active .form104-unnatural) :is(.form104-statistics, .form104-luck) {
+    display: none;
+  }
+
+  .form104-unnatural .form104-box {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .form104-unnatural .form104-box + .form104-box {
+    margin-top: 2px; /* Makes the space between the two boxes 10px, level with the attributes. */
+  }
+
+  .form104-unnatural li.form104-psychology-row {
+    height: 25px; /* Exactly two rows fit in each box at the default size. */
+  }
+
+  /* Rows hidden by the search box, and the message for when nothing is left. */
+  li.form104-gear-row[hidden],
+  .form104-gear-list:has(li.form104-gear-row:not([hidden])) .form104-no-match {
+    display: none;
   }
 
   /* ---- Search box and buttons ---- */

@@ -95,7 +95,6 @@
 
   /* ---- Section headings ---- */
 
-  .horizontal-bar-section-divider,
   .tab.effects .effect-header {
     justify-content: flex-start;
     border-bottom: 2px solid var(--form104-accent);
@@ -105,15 +104,6 @@
     font-weight: 600;
     text-align: left;
     text-transform: uppercase;
-  }
-
-  /* Column names above a list, such as Name and Damage. The Add button is not a header. */
-  .items-list .item-header {
-    text-transform: uppercase;
-  }
-
-  .items-list .item-header .action-pill {
-    text-transform: none;
   }
 
   .tab.effects .effect-header .effect-label {
@@ -138,8 +128,7 @@
   }
 
   .not-rollable,
-  .is-crossed-out,
-  .agent-tab-hint {
+  .is-crossed-out {
     color: var(--form104-text-muted);
   }
 
