@@ -1,0 +1,59 @@
+{{!-- The window behind the pencil beside Psychology. Pressing "Add Disorder" runs "addDisorder"
+     in scripts/agent-sheet.js, which reads the two fields by their names. Delta Green's code
+     looks for the class "item" around its own buttons. --}}
+<div class="form104-editor-body">
+  <h3 class="form104-heading">Motivations</h3>
+  <p>The beliefs, drives and obsessions that keep your Agent going. An Agent starts with five.</p>
+  {{#each motivations as |motivation|}}
+  <div class="form104-editor-row item" data-item-id="{{motivation.id}}">
+    <span class="form104-editor-name {{#if motivation.isLost}}is-crossed-out{{/if}}">{{motivation.name}}</span>
+    <a class="fas fa-edit" data-action="itemAction" data-action-type="edit" data-tooltip="Edit" aria-label="Edit {{motivation.name}}"></a>
+    {{!-- Deleting a replaced motivation would delete its disorder too, because they are one item. --}}
+    {{#unless motivation.disorder}}
+    <a class="fas fa-trash" data-action="itemAction" data-action-type="delete" data-tooltip="Delete" aria-label="Delete {{motivation.name}}"></a>
+    {{/unless}}
+  </div>
+  {{else}}
+  <p>None yet.</p>
+  {{/each}}
+  <div class="form104-actions item">
+    <a class="action-pill" data-action="itemAction" data-action-type="create" data-item-type="motivation"><i class="fas fa-plus"></i> Add Motivation</a>
+  </div>
+
+  <h3 class="form104-heading">Disorders</h3>
+  <p>Each time SAN reaches the Breaking Point, your Agent gains a disorder, and it replaces one of their motivations. The lost motivation stays on the sheet, crossed out. Removing the disorder here brings it back.</p>
+  {{#each disorders as |disorder|}}
+  <div class="form104-editor-row item" data-item-id="{{disorder.id}}">
+    <span class="form104-editor-name">{{disorder.name}}{{#if disorder.replaced}} <small>replaced {{disorder.replaced}}</small>{{/if}}</span>
+    <a class="fas fa-edit" data-action="itemAction" data-action-type="edit" data-tooltip="Edit" aria-label="Edit {{disorder.name}}"></a>
+    <a class="fas fa-trash" data-action="form104RemoveDisorder" data-tooltip="Remove" aria-label="Remove {{disorder.name}}"></a>
+  </div>
+  {{else}}
+  <p>None.</p>
+  {{/each}}
+
+  <label class="form104-editor-row">
+    <span class="form104-editor-name">New disorder</span>
+    {{!-- The list only suggests names. Anything can be typed. --}}
+    <input type="text" name="disorder" value="{{disorder}}" list="{{listId}}" placeholder="Type or choose" autocomplete="off" required>
+    <datalist id="{{listId}}">
+      {{#each suggestions as |suggestion|}}<option value="{{suggestion}}"></option>{{/each}}
+    </datalist>
+  </label>
+  <label class="form104-editor-row">
+    <span class="form104-editor-name">Replaces</span>
+    <select name="replaces" required>
+      <option value="">Choose a motivation</option>
+      {{#each motivations as |motivation|}}
+      {{#unless motivation.disorder}}
+      <option value="{{motivation.id}}" {{#if (eq motivation.id @root.replaces)}}selected{{/if}}>{{motivation.name}}</option>
+      {{/unless}}
+      {{/each}}
+      <option value="none" {{#if (eq "none" replaces)}}selected{{/if}}>No motivation</option>
+    </select>
+  </label>
+  <p>Choose "No motivation" for a disorder that did not come from the Breaking Point, such as one your Agent starts with.</p>
+  <div class="form104-actions">
+    <button type="submit" class="action-pill"><i class="fas fa-plus"></i> Add Disorder</button>
+  </div>
+</div>
