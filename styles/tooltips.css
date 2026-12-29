@@ -23,6 +23,14 @@
   line-height: 1.45;
   text-align: left;
 
+  /* Solid, so the sheet behind never shows through. Foundry adds "active" while a tooltip
+     shows. "!important" is for Foundry and other modules that make tooltips see-through. */
+  &.active {
+    background: var(--form104-background) !important;
+    backdrop-filter: none !important;
+    opacity: 1 !important;
+  }
+
   /* The name on the left and the value on the right. */
   h4 {
     display: flex;
@@ -82,7 +90,7 @@
     padding: 5px 10px;
     border: 1px solid color-mix(in srgb, var(--bar-color) 55%, transparent);
     border-radius: 3px;
-    background: color-mix(in srgb, var(--bar-color) 17%, transparent);
+    background: color-mix(in srgb, var(--bar-color) 17%, var(--form104-background));
     color: color-mix(in srgb, var(--bar-color) 65%, var(--form104-text));
     font-weight: 600;
 
