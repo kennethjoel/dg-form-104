@@ -108,6 +108,7 @@ class Form104AgentSheet extends DGAgentSheet {
   static DEFAULT_OPTIONS = {
     // Added to Delta Green's own classes. "form104" turns on the theme in styles/agent-sheet.css.
     classes: ["form104", "form104-sheet"],
+    // The window can't be made wider than this. See max-width in styles/layout.css.
     position: { width: 920, height: 410 },
     actions: {
       form104EditAttributes: Form104AgentSheet.openAttributeEditor,

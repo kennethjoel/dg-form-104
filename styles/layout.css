@@ -71,6 +71,10 @@
   --form104-square: 76px;
   --form104-gap: 10px;
 
+  /* The widest a player can drag the window. The same as the starting width in
+     scripts/agent-sheet.js, so change both together. Height is not limited. */
+  max-width: 920px;
+
   /* One column: tabs, then the header row, then the tab's content. */
   .window-content {
     display: grid;
