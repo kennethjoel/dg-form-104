@@ -529,6 +529,34 @@
     --input-border-color: var(--form104-accent);
   }
 
+  /* A Bond's name and relationship share the space beside the value. Long ones are cut off,
+     so every Bond stays on one line. */
+  .form104-relationship {
+    flex: none;
+    width: 84px;
+  }
+
+  .form104-bond-list .form104-relationship {
+    margin-right: 6px; /* Lines it up with its header. */
+    color: var(--form104-text-muted);
+  }
+
+  .form104-bond-list :is(.form104-skill-name, .form104-relationship) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .form104-bonds-header {
+    gap: 6px;
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  .form104-bonds-header .form104-skills-title {
+    padding-left: 4px;
+  }
+
   /* Rows hidden by the search box, and headings with no rows left under them. */
   .form104-skill[hidden],
   .form104-skill-group:not(:has(.form104-skill:not([hidden]))),
