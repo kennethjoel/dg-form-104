@@ -8,7 +8,7 @@
 //   lines        One line for each rule or number. "what" is bold, "how" follows it.
 //                Leave the list empty to hide this part.
 //   note         Optional. A gray line for players who can change the Agent.
-//   book, page   Where to read more. Shown in the yellow bar.
+//   book, page   Where to read more. Shown in the yellow bar. Leave both out to hide it.
 //
 // The descriptions are our own words. Do not paste text from the rulebook here.
 
@@ -225,5 +225,129 @@ export const SKILLS_TAB_TEXT = {
     lines: [{ what: "Before anything changes", how: "you can review the list" }],
     book: HANDBOOK,
     page: 29,
+  },
+};
+
+export const BONDS_TAB_TEXT = {
+  damagedBonds: {
+    name: "Damaged Bonds",
+    description: "Strained ties. A red dot marks a Bond that was damaged since the last Home scene.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Add or remove a dot", how: "click the space beside the Bond" },
+      { what: "After a Home scene", how: "clear every dot with the pencil beside Bonds" },
+    ],
+    book: STARTER_BOOK,
+    page: 39,
+  },
+  bondValue: {
+    name: "Bond Value",
+    description: "Closeness. How strong the relationship is.",
+    linesTitle: NUMBERS,
+    lines: [
+      { what: "Start and maximum", how: "your Agent's CHA" },
+      { what: "When CHA drops", how: "every Bond drops by as much" },
+      { what: "0", how: "losing the Bond can cost SAN" },
+    ],
+    book: STARTER_BOOK,
+    page: 12,
+  },
+  project: {
+    name: "Project Sanity Loss",
+    aboutTitle: DOES,
+    description: "Takes some of a Sanity loss out on someone your Agent cares about.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "When", how: "right after losing SAN" },
+      { what: "The price", how: "1D4 WP. At least 1 WP must be left, or it fails" },
+      { what: "The result", how: "the loss shrinks by the WP spent, and the Bond drops by as much" },
+    ],
+    book: STARTER_BOOK,
+    page: 38,
+  },
+};
+
+export const PERSONAL_TAB_TEXT = {
+  motivations: {
+    name: "Motivations",
+    description: "Reasons to go on. The people, ideals and habits that drive your Agent.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "At the start", how: "an Agent has five" },
+      { what: "Living up to one", how: "can regain 1 WP, if the Handler agrees" },
+      { what: "Crossed out", how: "a disorder has taken its place" },
+    ],
+    book: STARTER_BOOK,
+    page: 12,
+  },
+  disorders: {
+    name: "Disorders",
+    description: "Scars. Lasting harm to your Agent's mind.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Gained", how: "when SAN reaches the Breaking Point, in place of a motivation" },
+      { what: "Flares up", how: "when a SAN roll fails after losing SAN or facing a trigger" },
+    ],
+    book: STARTER_BOOK,
+    page: 37,
+  },
+  acute: {
+    name: "Acute Episode",
+    description: "A disorder taking hold. It lasts until the source of the stress is gone.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Check the box", how: "while the episode lasts" },
+      { what: "Active effects", how: "the ones on the disorder only apply while it is checked" },
+      { what: "Fighting it", how: "costs 1D4 WP and as much from a Bond, then takes a SAN roll" },
+    ],
+    book: STARTER_BOOK,
+    page: 38,
+  },
+  landscapes: {
+    name: "Impossible Landscapes",
+    aboutTitle: DOES,
+    description: "Opens the extra fields for this campaign: Gift, Insight, Corruption and the Yellow Sign.",
+    linesTitle: WORKS,
+    lines: [{ what: "Who sees it", how: "only the Handler" }],
+  },
+};
+
+export const EQUIPMENT_TAB_TEXT = {
+  equipped: {
+    name: "Equipped",
+    description: "Ready to use. What your Agent is wearing or has at hand.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Change it", how: "click the checkmark" },
+      { what: "Active effects", how: "the ones on an item only apply while it is equipped" },
+    ],
+  },
+  studyTime: {
+    name: "Study Time",
+    description: "How long your Agent needs to learn what the tome or ritual holds.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "???", how: "the Handler has not revealed the item yet" },
+      { what: "Read or change it", how: "click the item's name" },
+    ],
+  },
+  ritual: {
+    name: "Activate Ritual",
+    aboutTitle: DOES,
+    description: "Rolls to see whether your Agent can make a ritual work.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "The chance", how: "99 minus current SAN, so it grows as SAN falls" },
+      { what: "The price", how: "is not taken automatically. Open the ritual to read it" },
+    ],
+  },
+  hiddenItem: {
+    name: "Hidden Item",
+    description: "A secret. Players see ??? instead of its name and study time.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Players still see", how: "its picture" },
+      { what: "Reveal it", how: "open the item and click the eye" },
+    ],
   },
 };

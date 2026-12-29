@@ -20,7 +20,14 @@ import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/mele
 import DG from "../../../systems/deltagreen/module/config/index.js";
 import { collectRollTargetContributions } from "../../../systems/deltagreen/module/utils/roll-target-tooltip.js";
 import { DISORDER_OPTIONS, getDisorderLabel } from "../../../systems/deltagreen/module/profession/disorders.js";
-import { ATTRIBUTE_TEXT, SKILLS_TAB_TEXT, STATISTIC_TEXT } from "./tooltip-text.js";
+import {
+  ATTRIBUTE_TEXT,
+  BONDS_TAB_TEXT,
+  EQUIPMENT_TAB_TEXT,
+  PERSONAL_TAB_TEXT,
+  SKILLS_TAB_TEXT,
+  STATISTIC_TEXT,
+} from "./tooltip-text.js";
 
 const MODULE_ID = "dg-form-104";
 const TEMPLATES = `modules/${MODULE_ID}/templates`;
@@ -184,6 +191,7 @@ class Form104AgentSheet extends DGAgentSheet {
     context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
     context.unnatural = [readItems(this.actor, "tome"), readItems(this.actor, "ritual")];
     context.hasUnnatural = context.unnatural.some((group) => group.items.length > 0);
+    // Last, because the tooltips use some of the values above.
     this.tooltips = await this.prepareTooltips(context);
     context.tooltips = this.tooltips;
     return context;
@@ -191,7 +199,8 @@ class Form104AgentSheet extends DGAgentSheet {
 
   // The HTML of each formatted tooltip, by name, such as "str" or "health". Delta Green's own
   // tooltips are left as they are, because its original sheet still uses them.
-  async prepareTooltips({ hideBreakingPoint: hideSanity, physicalUi }) {
+  async prepareTooltips(context) {
+    const { hideBreakingPoint: hideSanity, physicalUi } = context;
     const { statistics, health, wp, sanity } = this.actor.system;
     const step = { text: "Click number +1", effect: "Right-click \u22121" }; // See setUpStepping.
     const tooltips = {};
@@ -270,13 +279,40 @@ class Form104AgentSheet extends DGAgentSheet {
       ],
       click: { text: "Click to review and improve" },
     });
+
+    const damagedBonds = context.bonds.filter(({ item }) => item.system.hasBeenDamagedSinceLastHomeScene);
+    await add("damagedBonds", BONDS_TAB_TEXT.damagedBonds, { value: damagedBonds.length });
+    await add("bondValue", BONDS_TAB_TEXT.bondValue, {
+      rows: [{ name: "Maximum now", value: context.maxBondScore }],
+      click: { text: "Click a number to type" },
+    });
+    await add("project", BONDS_TAB_TEXT.project, {
+      rows: [{ name: "WP now", value: wp.value }],
+      click: { text: "Click to choose a Bond" },
+    });
+
+    const keptMotivations = context.motivations.filter((motivation) => !motivation.isLost);
+    await add("motivations", PERSONAL_TAB_TEXT.motivations, { value: keptMotivations.length });
+    await add("disorders", PERSONAL_TAB_TEXT.disorders, { value: context.disorders.length });
+    await add("acute", PERSONAL_TAB_TEXT.acute);
+    await add("landscapes", PERSONAL_TAB_TEXT.landscapes, { click: { text: "Click to open" } });
+
+    await add("equipped", EQUIPMENT_TAB_TEXT.equipped);
+    await add("studyTime", EQUIPMENT_TAB_TEXT.studyTime);
+    await add("hiddenItem", EQUIPMENT_TAB_TEXT.hiddenItem);
+    const ritualRoll = "Click to roll";
+    await add("ritual", EQUIPMENT_TAB_TEXT.ritual, {
+      roll: hideSanity
+        ? { text: ritualRoll, chance: "???" }
+        : this.describeRoll(ritualRoll, { rolltype: "skill", key: "ritual" }, sanity.ritual),
+    });
     return tooltips;
   }
 
   // The green bar of a tooltip, and the active effects that change the roll. The roll is set up
   // like a click would, without rolling, so the chance matches the one in chat.
   describeRoll(text, dataset, baseChance) {
-    const field = dataset.rolltype === "stat" ? "statistics" : "sanity";
+    const field = { stat: "statistics", sanity: "sanity", skill: "allSkills" }[dataset.rolltype];
     const effects = collectRollTargetContributions(this.actor, `system.rollTarget.${field}`);
     const roll = createDGRollFromDataset(dataset, { actor: this.actor });
     const rows = effects.map(({ name, modifier }) => ({
@@ -331,17 +367,8 @@ class Form104AgentSheet extends DGAgentSheet {
         "them, and a skill with a red dot always stays in the list.",
     );
 
-    this.addTooltip(
-      ".form104-damaged-header",
-      "<strong>Damaged Bonds</strong><br>A red dot means this Bond was damaged since the last " +
-        "Home scene. Click the space beside a Bond to add or remove its dot.",
-    );
-
-    this.addTooltip(
-      ".form104-project",
-      "<strong>Project Sanity Loss</strong><br>Use right after losing Sanity. " +
-        "Spend 1D4 Willpower Points to reduce the loss and damage a Bond instead.",
-    );
+    this.addTooltip(".form104-damaged-header", this.tooltips.damagedBonds);
+    this.addTooltip(".form104-project", this.tooltips.project);
 
     for (const input of this.element.querySelectorAll(".form104-search input")) this.setUpSearch(input);
     for (const input of this.element.querySelectorAll(".form104-bond-score")) {

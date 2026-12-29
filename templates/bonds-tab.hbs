@@ -8,10 +8,10 @@
     <div class="form104-box form104-skills">
       <div class="form104-box-label form104-skills-header form104-bonds-header">
         {{!-- The tooltip for this is added in scripts/agent-sheet.js. --}}
-        <span class="form104-failed-header form104-damaged-header" aria-label="Damaged Bonds"><i class="fas fa-circle"></i></span>
+        <span class="form104-failed-header form104-damaged-header" data-tooltip-class="form104-tooltip" data-tooltip-direction="LEFT" aria-label="Damaged Bonds"><i class="fas fa-circle"></i></span>
         <span class="form104-skills-title">Bond</span>
         <span class="form104-relationship">Relationship</span>
-        <span>Value</span>
+        <span data-tooltip="{{tooltips.bondValue}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="LEFT">Value</span>
       </div>
 
       <div class="form104-skill-list form104-bond-list">
@@ -48,7 +48,8 @@
       <i class="fas fa-search"></i>
     </label>
     {{#if canEdit}}
-    <a class="form104-tool form104-project fas fa-dice" data-action="form104OpenProject" aria-label="Project Sanity Loss"></a>
+    <a class="form104-tool form104-project fas fa-dice" data-action="form104OpenProject"
+      data-tooltip-class="form104-tooltip" data-tooltip-direction="UP" aria-label="Project Sanity Loss"></a>
     {{/if}}
   </div>
 </div>
