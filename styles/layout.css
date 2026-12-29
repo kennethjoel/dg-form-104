@@ -75,6 +75,12 @@
      scripts/agent-sheet.js, so change both together. Height is not limited. */
   max-width: 920px;
 
+  /* The narrowest. Any less and the right-hand column gets cramped. Foundry shrinks the
+     window to a small bar when it is minimized, so the limit is off during that. */
+  &:not(.minimizing, .minimized, .maximizing) {
+    min-width: 860px;
+  }
+
   /* One column: tabs, then the header row, then the tab's content. */
   .window-content {
     display: grid;
