@@ -35,6 +35,7 @@ class Form104AgentSheet extends DGAgentSheet {
     classes: ["form104", "form104-sheet"],
     position: { width: 920, height: 410 },
     actions: {
+      form104EditAttributes: Form104AgentSheet.openAttributeEditor,
       form104EditSkills: Form104AgentSheet.openSkillEditor,
       form104EditBonds: Form104AgentSheet.openBondEditor,
       form104EditItems: Form104AgentSheet.openItemEditor,
@@ -161,6 +162,9 @@ class Form104AgentSheet extends DGAgentSheet {
     for (const input of this.element.querySelectorAll(".form104-ammo")) {
       input.addEventListener("change", (event) => this.saveAmmo(event));
     }
+    if (this.isEditable) {
+      for (const value of this.element.querySelectorAll(".form104-current")) this.setUpStepping(value);
+    }
   }
 
   setUpSearch(search) {
@@ -190,6 +194,30 @@ class Form104AgentSheet extends DGAgentSheet {
     const score = Number.isNaN(typed) ? bond.system.score : Math.clamp(typed, 0, Number(input.max));
     input.value = score;
     if (score !== bond.system.score) await bond.update({ "system.score": score });
+  }
+
+  // Left-click raises HP, WP or SAN by 1 and right-click lowers it. "pointerdown" is when the
+  // button goes down. A "click" also needs it to come up on the same element, and would get
+  // lost while clicking fast, because the sheet redraws after each change.
+  setUpStepping(value) {
+    value.addEventListener("pointerdown", (event) => {
+      const step = { 0: 1, 2: -1 }[event.button]; // 0 is the left button, 2 the right one.
+      if (step) this.stepAttribute(value.dataset.attribute, step);
+    });
+  }
+
+  // Each step waits for the one before it. Otherwise two fast clicks could both start from
+  // the same old value, and one of them would be lost.
+  stepAttribute(attribute, step) {
+    const takeStep = () => {
+      const { value, max } = this.actor.system[attribute];
+      const newValue = value + step;
+      if (newValue < 0 || (step > 0 && newValue > max)) return;
+      return this.actor.update({ [`system.${attribute}.value`]: newValue });
+    };
+    // The second "takeStep" runs if the step before it failed, so one error does not block the rest.
+    this.lastStep = Promise.resolve(this.lastStep).then(takeStep, takeStep);
+    return this.lastStep;
   }
 
   // Saved like a Bond's score, because a weapon is an item too. Delta Green stores ammo as
@@ -248,6 +276,11 @@ class Form104AgentSheet extends DGAgentSheet {
   }
 
   // Foundry calls actions with "this" set to the sheet, even though they are static.
+  static openAttributeEditor() {
+    this.attributeEditor ??= new Form104AttributeEditor({ document: this.actor });
+    this.attributeEditor.render({ force: true });
+  }
+
   static openSkillEditor() {
     this.skillEditor ??= new Form104SkillEditor({ document: this.actor });
     this.skillEditor.render({ force: true });
@@ -285,7 +318,53 @@ class Form104AgentSheet extends DGAgentSheet {
   }
 }
 
-// The window behind the pencil icon. DocumentSheetV2 redraws it when the Agent changes.
+// The window behind the pencil beside Attributes, for typing in HP, WP and SAN.
+class Form104AttributeEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 320, height: "auto" },
+    sheetConfig: false,
+    // Saves each value as soon as it is changed.
+    form: { handler: Form104AttributeEditor.save, submitOnChange: true, closeOnSubmit: false },
+  };
+
+  static PARTS = {
+    editor: { template: `${TEMPLATES}/attribute-editor.hbs` },
+  };
+
+  get title() {
+    return `Attributes: ${this.document.name}`;
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const { health, wp, sanity } = this.document.system;
+    context.attributes = [
+      { name: "health", label: "DG.Attributes.HP", ...health },
+      { name: "wp", label: "DG.Attributes.WP", ...wp },
+    ];
+    // Follow the system setting that hides Sanity from players.
+    if (game.user.isGM || !game.settings.get("deltagreen", "keepSanityPrivate")) {
+      context.attributes.push({ name: "sanity", label: "DG.Attributes.SAN", ...sanity });
+    }
+    return context;
+  }
+
+  // Keeps each value between 0 and its maximum. An empty box changes nothing.
+  static async save(event, form, formData) {
+    const changes = {};
+    for (const [name, typed] of Object.entries(formData.object)) {
+      if (typed === null || typed === "") continue;
+      const { value, max } = this.document.system[name];
+      const newValue = Math.clamp(Math.round(Number(typed)), 0, max);
+      if (newValue !== value) changes[`system.${name}.value`] = newValue;
+    }
+    if (!foundry.utils.isEmpty(changes)) await this.document.update(changes);
+    await this.render(); // Shows the saved value if the typed one was out of range.
+  }
+}
+
+// The window behind the pencil beside Training. DocumentSheetV2 redraws it when the Agent changes.
 class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   static DEFAULT_OPTIONS = {
     // "form104" is our theme. The first two bring in Delta Green's own Agent sheet styles.

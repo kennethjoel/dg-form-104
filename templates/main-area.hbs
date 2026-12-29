@@ -32,7 +32,11 @@
     </section>
 
     <section class="form104-attributes">
-      <h3 class="form104-heading">Attributes</h3>
+      <h3 class="form104-heading">Attributes
+        {{#if canEdit}}<a class="fas fa-pencil" data-action="form104EditAttributes" data-tooltip="Type in HP, WP and SAN" aria-label="Type in HP, WP and SAN"></a>{{/if}}
+      </h3>
+      {{!-- Left-click a current value to raise it, right-click to lower it. See setUpStepping
+           in scripts/agent-sheet.js. --}}
       <div class="form104-attributes-body">
         <div class="form104-attributes-grid">
           <div class="form104-box">
@@ -43,8 +47,7 @@
               {{/if}}
             </label>
             <div class="form104-box-value form104-split">
-              <input type="text" class="centered" name="system.health.value"
-                value="{{actor.system.health.value}}" data-dtype="Number" aria-label="Current HP">
+              <a class="form104-current" data-attribute="health" aria-label="Current HP">{{actor.system.health.value}}</a>
               <div class="max-resource-value {{actor.system.health.maxDisplayClass}}"
                 data-tooltip="{{localize 'DG.Tooltip.MaximumHP'}}">{{actor.system.health.max}}</div>
             </div>
@@ -55,8 +58,7 @@
               {{localize "DG.Attributes.WP"}}
             </label>
             <div class="form104-box-value form104-split">
-              <input type="text" class="centered" name="system.wp.value"
-                value="{{actor.system.wp.value}}" data-dtype="Number" aria-label="Current WP">
+              <a class="form104-current" data-attribute="wp" aria-label="Current WP">{{actor.system.wp.value}}</a>
               <div class="max-resource-value {{actor.system.wp.maxDisplayClass}}"
                 data-tooltip="{{localize 'DG.Tooltip.MaximumWP'}}">{{actor.system.wp.max}}</div>
             </div>
@@ -67,8 +69,18 @@
               data-tooltip="{{localize 'DG.Attributes.Tooltip.SAN'}}">
               {{localize "DG.Attributes.SAN"}}
             </label>
-            {{!-- Delta Green prepares this one, because a setting can hide it from players. --}}
-            <div class="form104-box-value form104-split">{{{sanityInputs}}}</div>
+            <div class="form104-box-value form104-split">
+              {{!-- A Delta Green setting can hide Sanity from players. --}}
+              {{#if (keepSanityPrivate)}}
+              <div class="max-resource-value">???</div>
+              <div class="max-resource-value">???</div>
+              {{else}}
+              <a class="form104-current {{actor.system.sanity.rollTargetDisplayClass}} {{#if actor.system.sanity.breakingPointHit}}form104-breaking-point-hit{{/if}}"
+                data-attribute="sanity" data-tooltip="{{actor.system.sanity.tooltip}}" aria-label="Current SAN">{{actor.system.sanity.value}}</a>
+              <div class="max-resource-value {{actor.system.sanity.maxDisplayClass}}"
+                data-tooltip="{{localize 'DG.Tooltip.MaximumSanity'}}">{{actor.system.sanity.max}}</div>
+              {{/if}}
+            </div>
           </div>
         </div>
 

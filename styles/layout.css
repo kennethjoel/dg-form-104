@@ -317,9 +317,26 @@
     min-width: 0;
   }
 
-  /* Delta Green puts a slash between the two. The line replaces it. */
-  .form104-split > span {
-    display: none;
+  /* The current value of HP, WP or SAN. A left-click raises it, a right-click lowers it. */
+  .form104-current {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-size: 20px;
+    user-select: none; /* Fast clicking would otherwise select the number. */
+  }
+
+  .form104-current:hover {
+    background: var(--form104-accent-soft);
+    text-shadow: none;
+  }
+
+  /* The same colors that Delta Green uses for this. */
+  .form104-current.form104-breaking-point-hit {
+    background: rgb(117, 0, 0);
+    color: white;
+    font-weight: bold;
   }
 
   .form104-split .max-resource-value {
@@ -890,6 +907,15 @@
     width: 180px;
     height: 28px;
     margin: 0;
+  }
+
+  .form104-attribute-row input {
+    width: 70px;
+    text-align: center;
+  }
+
+  .form104-attribute-row > :last-child {
+    width: 44px;
   }
 
   .form104-editor-row select {
