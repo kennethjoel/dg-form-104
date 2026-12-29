@@ -1,4 +1,4 @@
-// The rearranged Agent sheet, and its windows for editing skills and Bonds and for resting.
+// The rearranged Agent sheet and its small windows.
 //
 // They build on Delta Green's own sheet. Rolling, resting, improving skills and
 // saving are still Delta Green's code. This file changes which HTML is shown and adds
@@ -14,6 +14,8 @@ import createAgentResourceChatMessage, {
   buildWillpowerChangeSpan,
 } from "../../../systems/deltagreen/module/chat/resource-chat.js";
 import { createDGRollChatMessage } from "../../../systems/deltagreen/module/chat/dg-chat-card.js";
+import { createDGRollFromDataset } from "../../../systems/deltagreen/module/roll/roll.js";
+import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/melee-damage.js";
 
 const TEMPLATES = "modules/dg-form-104/templates";
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -34,6 +36,7 @@ class Form104AgentSheet extends DGAgentSheet {
     actions: {
       form104EditSkills: Form104AgentSheet.openSkillEditor,
       form104EditBonds: Form104AgentSheet.openBondEditor,
+      form104EditItems: Form104AgentSheet.openItemEditor,
       form104OpenProject: Form104AgentSheet.openProjectWindow,
       form104OpenRest: Form104AgentSheet.openRestWindow,
       form104ToggleFailed: Form104AgentSheet.toggleFailed,
@@ -58,16 +61,26 @@ class Form104AgentSheet extends DGAgentSheet {
         `${TEMPLATES}/skills-tab.hbs`,
         `${TEMPLATES}/skill-row.hbs`,
         `${TEMPLATES}/bonds-tab.hbs`,
+        `${TEMPLATES}/combat-tab.hbs`,
         `${TEMPLATES}/personal-tab.hbs`,
       ],
       // Keeps the scroll position when the sheet redraws after a change.
-      scrollable: [".tab.skills .form104-skill-list", ".form104-bond-list", ".form104-personal"],
+      scrollable: [
+        ".tab.skills .form104-skill-list",
+        ".form104-bond-list",
+        ".form104-weapon-list",
+        ".form104-armor-list",
+        ".form104-personal",
+      ],
     },
   };
 
   // What was typed in the search box of each tab. Kept here because the boxes themselves
   // are replaced each time the sheet redraws.
   searchText = { skills: "", motivations: "" };
+
+  // The open windows for editing items, one for each kind.
+  itemEditors = {};
 
   // Collects the values that the templates can use.
   async _prepareContext(options) {
@@ -79,7 +92,25 @@ class Form104AgentSheet extends DGAgentSheet {
     context.hasFailedSkill = this.actor.system.sortedSkills.some((skill) => skill.failure);
     // Delta Green's sheet already adds "bonds".
     context.motivations = this.actor.itemTypes.motivation;
+    // Delta Green's sheet has already sorted "actor.weapons".
+    context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
     return context;
+  }
+
+  // The values for one row of the weapon list. The same roll that a click makes is set up
+  // here, without rolling it, so the chance shown always matches the one in chat.
+  prepareWeapon(item) {
+    const { skill, damage, lethality, armorPiercing } = item.system;
+    const roll = createDGRollFromDataset({ rolltype: "weapon", key: skill }, { actor: this.actor, item });
+    const hasDamage = !["", "0"].includes(String(damage ?? "").trim());
+    return {
+      item,
+      chance: roll.effectiveTarget,
+      // Melee weapons include the bonus or penalty from Strength.
+      damage: hasDamage ? appendMeleeDamageBonus(damage, this.actor, skill).toUpperCase() : "",
+      lethality: lethality > 0 ? lethality : null,
+      armorPiercing: armorPiercing > 0 ? armorPiercing : null,
+    };
   }
 
   // Names one tab differently from the original sheet, because only Bonds are left in it.
@@ -125,6 +156,9 @@ class Form104AgentSheet extends DGAgentSheet {
     for (const input of this.element.querySelectorAll(".form104-bond-score")) {
       input.addEventListener("change", (event) => this.saveBondScore(event));
     }
+    for (const input of this.element.querySelectorAll(".form104-ammo")) {
+      input.addEventListener("change", (event) => this.saveAmmo(event));
+    }
   }
 
   setUpSearch(search) {
@@ -156,7 +190,16 @@ class Form104AgentSheet extends DGAgentSheet {
     if (score !== bond.system.score) await bond.update({ "system.score": score });
   }
 
-  // Makes the window exactly as tall as the Skills and Bonds tabs need, so the list ends level
+  // Saved like a Bond's score, because a weapon is an item too. Delta Green stores ammo as
+  // text, so a note such as "2x15" also works.
+  async saveAmmo(event) {
+    event.stopPropagation();
+    const input = event.currentTarget;
+    const weapon = this.actor.items.get(input.closest("[data-item-id]").dataset.itemId);
+    await weapon.update({ "system.ammo": input.value.trim() });
+  }
+
+  // Makes the window exactly as tall as the Skills, Combat and Bonds tabs need, so the list ends level
   // with the boxes beside it. Fonts and other modules change the height a little, so it is
   // measured, and measured again over the next few frames while the window settles. After
   // that it stops, so it never undoes a player's own resizing.
@@ -211,6 +254,17 @@ class Form104AgentSheet extends DGAgentSheet {
   static openBondEditor() {
     this.bondEditor ??= new Form104BondEditor({ document: this.actor });
     this.bondEditor.render({ force: true });
+  }
+
+  // "itemType" is the kind of item that the clicked pencil belongs to.
+  static openItemEditor(event, target) {
+    const { itemType } = target.dataset;
+    this.itemEditors[itemType] ??= new Form104ItemEditor({
+      document: this.actor,
+      itemType,
+      id: `{id}-${itemType}`, // Foundry fills in {id}. Two open windows cannot share one.
+    });
+    this.itemEditors[itemType].render({ force: true });
   }
 
   static openProjectWindow() {
@@ -283,6 +337,46 @@ class Form104BondEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
     const context = await super._prepareContext(options);
     context.bonds = this.document.itemTypes.bond;
     context.hasDamagedBond = context.bonds.some((bond) => bond.system.hasBeenDamagedSinceLastHomeScene);
+    return context;
+  }
+}
+
+// The windows behind the pencils on the Combat tab. "itemType" is "weapon" or "armor".
+class Form104ItemEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 460, height: "auto" },
+    sheetConfig: false,
+    actions: {
+      itemAction: runSheetAction,
+      browsePack: runSheetAction,
+      toggleItemSortMode: runSheetAction,
+    },
+  };
+
+  static PARTS = {
+    editor: { template: `${TEMPLATES}/item-editor.hbs` },
+  };
+
+  get title() {
+    return `${this.itemLabel}: ${this.document.name}`;
+  }
+
+  get itemLabel() {
+    return this.options.itemType === "weapon" ? "Weapons" : "Armor";
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const { itemType } = this.options;
+    const actor = this.document;
+
+    // Delta Green's sheet sorts the items and puts them on the Agent.
+    actor.sheet._prepareCharacterItems();
+    context.items = itemType === "weapon" ? actor.weapons : actor.armor;
+    context.isAlphabetical = actor.system.settings.sorting[`${itemType}SortAlphabetical`];
+    context.itemType = itemType;
+    context.itemLabel = this.itemLabel;
     return context;
   }
 }

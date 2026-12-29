@@ -24,6 +24,7 @@ Hooks.once("init", () => {
 Hooks.on("renderForm104AgentSheet", addTheme);
 Hooks.on("renderForm104SkillEditor", addTheme); // The skill editing window.
 Hooks.on("renderForm104BondEditor", addTheme); // The Bond editing window.
+Hooks.on("renderForm104ItemEditor", addTheme); // The weapon and armor editing windows.
 Hooks.on("renderForm104ProjectWindow", addTheme); // The window for projecting Sanity loss.
 Hooks.on("renderForm104RestWindow", addTheme); // The rest window.
 

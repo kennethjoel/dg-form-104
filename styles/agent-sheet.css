@@ -119,10 +119,6 @@
     text-align: left;
   }
 
-  .wounds {
-    border-color: var(--form104-line);
-  }
-
   .adapted-label {
     color: var(--form104-danger);
   }

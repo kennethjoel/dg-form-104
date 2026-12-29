@@ -1,7 +1,7 @@
-{{!-- What the Skills and Bonds tabs share: statistics, attributes and the buttons below them.
-     They are on the sheet once, because two inputs for one value would be saved twice.
-     Only the list on the right changes with the tab. styles/layout.css hides all of this
-     while another tab is open. --}}
+{{!-- What the Skills, Combat and Bonds tabs share: statistics, attributes and the buttons
+     below them. They are on the sheet once, because two inputs for one value would be saved
+     twice. styles/layout.css decides what shows on which tab: Combat has weapons in place of
+     statistics and wounds in place of adaptations. All of this is hidden on the other tabs. --}}
 <div class="form104-main">
   <div class="form104-columns">
 
@@ -97,6 +97,12 @@
           </div>
           {{/with}}
         </div>
+
+        {{!-- Only shows on the Combat tab. --}}
+        <label class="form104-box form104-wounds">
+          <span class="form104-box-label">{{localize "DG.Physical.Wounds"}}</span>
+          <textarea name="system.physical.wounds">{{actor.system.physical.wounds}}</textarea>
+        </label>
       </div>
     </section>
 
@@ -127,6 +133,7 @@
     </div>
 
     {{> "modules/dg-form-104/templates/skills-tab.hbs"}}
+    {{> "modules/dg-form-104/templates/combat-tab.hbs"}}
     {{> "modules/dg-form-104/templates/bonds-tab.hbs"}}
   </div>
 </div>
