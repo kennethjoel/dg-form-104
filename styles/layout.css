@@ -897,9 +897,37 @@
     --input-background-color: var(--form104-field);
   }
 
-  .form104-notes {
+  /* The pencil, or the save icon while the notes are being edited. They sit in the same
+     place. Hidden with "visibility", because the icon font sets "display" itself. */
+  .form104-editing .fa-pencil,
+  .form104-personal section:not(.form104-editing) .fa-floppy-disk {
+    visibility: hidden;
+  }
+
+  /* Foundry's text editor, filling the box whether it is open or not. */
+  .form104-notes prose-mirror {
+    --min-height: 0;
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    border: none;
+  }
+
+  /* The pencil beside the heading does this. */
+  .form104-notes prose-mirror button.toggle {
+    display: none;
+  }
+
+  .form104-notes .editor-container {
     flex: 1;
     min-height: 0;
+  }
+
+  .form104-notes .editor-content {
     padding: 8px 12px;
     overflow-y: auto;
     overflow-wrap: anywhere;
@@ -908,7 +936,12 @@
     user-select: text;
   }
 
-  .form104-notes > :first-child {
+  .form104-notes prose-mirror > .editor-content {
+    position: absolute;
+    inset: 0;
+  }
+
+  .form104-notes .editor-content > :first-child {
     margin-top: 0;
   }
 
@@ -1047,23 +1080,6 @@
     flex: none;
     width: 18px;
     height: 18px;
-  }
-
-  /* The text editor fills its window. */
-  .form104-notes-body {
-    height: 100%;
-  }
-
-  .form104-notes-body prose-mirror {
-    flex: 1;
-    min-height: 0;
-  }
-
-  /* Undo the look of explanations for paragraphs that belong to the notes. */
-  .form104-notes-body prose-mirror p {
-    margin: 0 0 8px;
-    color: inherit;
-    font-size: 13px;
   }
 
   .form104-editor-body button[type="submit"] {

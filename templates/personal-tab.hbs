@@ -28,10 +28,14 @@
 
   <section>
     <h3 class="form104-heading">Notes
-      {{#if canEdit}}<a class="fas fa-pencil" data-action="form104EditNotes" data-tooltip="Edit notes" aria-label="Edit notes"></a>{{/if}}
+      {{#if canEdit}}
+      <a class="fas fa-pencil" data-action="form104EditNotes" data-tooltip="Edit notes" aria-label="Edit notes"></a>
+      {{!-- Shown while editing. It needs no action, because any click outside the text saves. --}}
+      <a class="fas fa-floppy-disk" data-tooltip="Save notes" aria-label="Save notes"></a>
+      {{/if}}
     </h3>
-    {{!-- Three braces keep the formatting. Foundry has already cleaned this HTML. --}}
-    <div class="form104-box"><div class="form104-notes">{{{notes}}}</div></div>
+    {{!-- Delta Green prepares this text editor. Three braces keep it as HTML. --}}
+    <div class="form104-box form104-notes">{{{richText.description}}}</div>
     {{!-- Follows the Delta Green setting for this campaign, which only shows it to the Handler. --}}
     {{#if (showImpossibleLandscapesContent)}}
     <a class="form104-button" data-action="form104OpenLandscapes"><i class="fas fa-eye"></i> Impossible Landscapes</a>

@@ -18,7 +18,6 @@ import { createDGRollChatMessage } from "../../../systems/deltagreen/module/chat
 import { createDGRollFromDataset } from "../../../systems/deltagreen/module/roll/roll.js";
 import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/melee-damage.js";
 import { DISORDER_OPTIONS, getDisorderLabel } from "../../../systems/deltagreen/module/profession/disorders.js";
-import { prepareProseMirrorInput } from "../../../systems/deltagreen/module/utils/rich-text.js";
 
 const TEMPLATES = "modules/dg-form-104/templates";
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -73,7 +72,7 @@ class Form104AgentSheet extends DGAgentSheet {
       form104EditItems: Form104AgentSheet.openItemEditor,
       form104OpenProject: Form104AgentSheet.openProjectWindow,
       form104OpenFirstAid: Form104AgentSheet.openFirstAidWindow,
-      form104EditNotes: Form104AgentSheet.openNotesWindow,
+      form104EditNotes: Form104AgentSheet.editNotes,
       form104EditPsychology: Form104AgentSheet.openPsychologyWindow,
       form104OpenLandscapes: Form104AgentSheet.openLandscapesWindow,
       form104OpenRest: Form104AgentSheet.openRestWindow,
@@ -108,7 +107,7 @@ class Form104AgentSheet extends DGAgentSheet {
         ".form104-bond-list",
         ".form104-weapon-list",
         ".form104-armor-list",
-        ".form104-notes",
+        ".form104-notes .editor-content",
         ".form104-motivation-list",
         ".form104-disorder-list",
       ],
@@ -132,11 +131,6 @@ class Form104AgentSheet extends DGAgentSheet {
     context.hasFailedSkill = this.actor.system.sortedSkills.some((skill) => skill.failure);
     // Delta Green's sheet already adds "bonds".
     Object.assign(context, readPsychology(this.actor)); // Adds "motivations" and "disorders".
-    // Turns links to other documents in the notes into something to click.
-    context.notes = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
-      this.actor.system.physical.description ?? "",
-      { rollData: this.actor.getRollData(), relativeTo: this.actor },
-    );
     // Delta Green's sheet has already sorted "actor.weapons".
     context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
     return context;
@@ -169,6 +163,7 @@ class Form104AgentSheet extends DGAgentSheet {
   async _onRender(context, options) {
     await super._onRender(context, options);
     this.fitHeight();
+    this.setUpNotes();
 
     // Delta Green can remove tooltips, depending on a system setting. These
     // explain symbols without a label, so they are added afterwards.
@@ -207,6 +202,59 @@ class Form104AgentSheet extends DGAgentSheet {
     if (this.isEditable) {
       for (const value of this.element.querySelectorAll("[data-attribute]")) this.setUpStepping(value);
     }
+  }
+
+  // ---- Notes ----
+  // The notes are Foundry's own text editor element. It shows the text until it is opened.
+
+  get notesEditor() {
+    return this.element?.querySelector(".form104-notes prose-mirror");
+  }
+
+  setUpNotes() {
+    const editor = this.notesEditor;
+    // Foundry sends these events once the editor has opened or closed.
+    editor?.addEventListener("open", () => editor.focus());
+    editor?.addEventListener("close", () => {
+      editor.closest("section").classList.remove("form104-editing");
+      // "setTimeout" waits until the editor has finished closing.
+      setTimeout(() => {
+        if (this.missedRedraw && this.rendered) this.render();
+      });
+    });
+  }
+
+  static editNotes(event, target) {
+    target.closest("section").classList.add("form104-editing"); // Swaps the pencil for a save icon.
+    this.notesEditor.open = true;
+  }
+
+  // Saving also closes the editor. The sheet then saves the text like any other field.
+  saveNotes() {
+    if (this.notesEditor?.open) this.notesEditor.save();
+  }
+
+  // Runs once, when the sheet opens. A click anywhere else on the sheet saves the notes.
+  // "capture" makes this run before the clicked element does its own work.
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    const saveOnClickOutside = (event) => {
+      if (!event.target.closest(".form104-notes")) this.saveNotes();
+    };
+    this.element.addEventListener("click", saveOnClickOutside, { capture: true });
+  }
+
+  // For closing the sheet with Escape, which is not a click.
+  async _preClose(options) {
+    await super._preClose(options);
+    this.saveNotes();
+  }
+
+  // Redrawing the sheet would throw away text that is not saved yet, for example when the
+  // Handler lowers the Agent's HP. So it waits until the editor closes. See setUpNotes.
+  _canRender(options) {
+    this.missedRedraw = Boolean(this.rendered && this.notesEditor?.open);
+    return this.missedRedraw ? false : super._canRender(options);
   }
 
   setUpSearch(search) {
@@ -357,11 +405,6 @@ class Form104AgentSheet extends DGAgentSheet {
   static openFirstAidWindow() {
     this.firstAidWindow ??= new Form104FirstAidWindow({ document: this.actor });
     this.firstAidWindow.render({ force: true });
-  }
-
-  static openNotesWindow() {
-    this.notesWindow ??= new Form104NotesWindow({ document: this.actor });
-    this.notesWindow.render({ force: true });
   }
 
   static openPsychologyWindow() {
@@ -793,54 +836,6 @@ class Form104RestWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
       rollLabelKey: message,
       i18nData: { hours },
     });
-  }
-}
-
-// The window behind the pencil beside Notes, with Foundry's text editor.
-class Form104NotesWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
-  static DEFAULT_OPTIONS = {
-    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor", "form104-notes-window"],
-    position: { width: 600, height: 440 },
-    window: { resizable: true },
-    sheetConfig: false,
-    // The editor's own save button counts as a change.
-    form: { handler: Form104NotesWindow.save, submitOnChange: true, closeOnSubmit: false },
-  };
-
-  static PARTS = {
-    editor: { template: `${TEMPLATES}/notes-window.hbs` },
-  };
-
-  get title() {
-    return `Notes: ${this.document.name}`;
-  }
-
-  async _prepareContext(options) {
-    const context = await super._prepareContext(options);
-    context.editor = await prepareProseMirrorInput(this.document, "physical.description", { toggled: false });
-    return context;
-  }
-
-  // The window would normally redraw when the Agent changes, such as when they lose HP, and
-  // text that is not saved yet would be lost. Drawing no parts leaves the editor alone.
-  _configureRenderOptions(options) {
-    super._configureRenderOptions(options);
-    if (!options.isFirstRender) options.parts = [];
-  }
-
-  static async save(event, form, formData) {
-    await this.document.update({
-      "system.physical.description": formData.object["system.physical.description"],
-    });
-  }
-
-  // Closing the window saves too.
-  async _preClose(options) {
-    await super._preClose(options);
-    const editor = this.element.querySelector("prose-mirror");
-    if (this.isEditable && editor?.isDirty()) {
-      await this.document.update({ "system.physical.description": editor.value });
-    }
   }
 }
 
