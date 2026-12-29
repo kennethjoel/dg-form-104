@@ -622,7 +622,8 @@
      column leaves room for the scroll bar. */
   .form104-weapon-row,
   .form104-armor-row,
-  .form104-gear-row {
+  .form104-gear-row,
+  .form104-unnatural-row {
     display: grid;
     flex: none;
     align-items: center;
@@ -644,14 +645,19 @@
     padding-left: 10px;
   }
 
-  .form104-box-label:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row) {
+  .form104-unnatural-row {
+    grid-template-columns: 28px minmax(0, 1fr) 70px;
+    padding-left: 10px;
+  }
+
+  .form104-box-label:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row, .form104-unnatural-row) {
     padding-top: 4px;
     padding-right: 0;
     padding-bottom: 4px;
     font-size: 11px;
   }
 
-  .form104-box-label:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row),
+  .form104-box-label:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row, .form104-unnatural-row),
   .form104-wounds .form104-box-label {
     box-sizing: border-box;
     height: 24px; /* Level with the header of HP. */
@@ -667,14 +673,14 @@
     text-align: left;
   }
 
-  li:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row) {
+  li:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row, .form104-unnatural-row) {
     height: 27px; /* Exactly five rows fit at the default size. */
     margin: 0;
     border: none;
     font-size: 13px;
   }
 
-  li:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row):hover {
+  li:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row, .form104-unnatural-row):hover {
     background: var(--form104-accent-soft);
   }
 
@@ -754,8 +760,26 @@
     margin-top: 2px; /* Makes the space between the two boxes 10px, level with the attributes. */
   }
 
-  .form104-unnatural li.form104-psychology-row {
+  .form104-unnatural li.form104-unnatural-row {
     height: 25px; /* Exactly two rows fit in each box at the default size. */
+  }
+
+  .form104-unnatural-row > :last-child {
+    text-align: left; /* Study time starts right below its header. */
+  }
+
+  /* A name, followed by the crossed-out eye that the Handler sees while it is hidden. */
+  .form104-secret {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding-right: 6px;
+  }
+
+  .form104-secret i {
+    flex: none;
+    font-size: 11px;
   }
 
   /* Rows hidden by the search box, and the message for when nothing is left. */

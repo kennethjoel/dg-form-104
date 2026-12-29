@@ -37,15 +37,17 @@ const ITEM_KINDS = {
 };
 
 // One kind of item on an Agent, ready for a template. Until the Handler reveals a tome or
-// ritual, players see "???" instead of its name, as in Delta Green.
+// ritual, players see "???" instead of its name and study time, as in Delta Green.
 function readItems(actor, type) {
   const { label, list, hasPack } = ITEM_KINDS[type];
   const items = actor[list].map((item) => {
     const isSecret = item.system.revealed === false; // Other kinds do not have "revealed".
+    const isMasked = isSecret && !game.user.isGM;
     return {
       id: item.id,
       img: item.img,
-      name: isSecret && !game.user.isGM ? "???" : item.name,
+      name: isMasked ? "???" : item.name,
+      studyTime: isMasked ? "???" : item.system.studyTime, // Only tomes and rituals have one.
       isSecret: isSecret && game.user.isGM,
     };
   });
