@@ -1,0 +1,64 @@
+{{!-- The Equipment tab, which Delta Green calls "gear". Statistics give way to tomes and rituals
+     once the Agent has one, for players and the Handler alike. styles/layout.css places the
+     pieces around the attributes, as on the Combat tab. --}}
+<div class="tab gear {{tabs.gear.cssClass}}" data-group="primary" data-tab="gear">
+  {{#if hasUnnatural}}
+  <section class="form104-unnatural">
+    <h3 class="form104-heading">Unnatural
+      {{#if canEdit}}<a class="fas fa-pencil" data-action="form104EditItems" data-item-type="unnatural" data-tooltip="Add, edit or remove tomes and rituals" aria-label="Add, edit or remove tomes and rituals"></a>{{/if}}
+    </h3>
+    {{#each unnatural as |group|}}
+    <div class="form104-box">
+      <div class="form104-box-label form104-unnatural-row">
+        <span class="form104-armor-title">{{group.label}}</span>
+        <span>Study Time</span>
+      </div>
+      <ol class="form104-item-list form104-{{group.type}}-list">
+        {{#each group.items as |item|}}
+        <li class="item form104-unnatural-row" data-item-id="{{item.id}}">
+          <img src="{{item.img}}" alt="">
+          <span class="form104-secret">
+            <a class="form104-item-name" data-action="itemAction" data-action-type="edit" data-tooltip-text="{{item.name}}">{{item.name}}</a>
+            {{#if item.isSecret}}<i class="fas fa-eye-slash form104-muted" data-tooltip="Players see ??? until you reveal this. Open it and click the eye."></i>{{/if}}
+          </span>
+          <span class="form104-item-name form104-muted" data-tooltip-text="{{item.studyTime}}">{{item.studyTime}}</span>
+        </li>
+        {{/each}}
+      </ol>
+    </div>
+    {{/each}}
+  </section>
+  <a class="form104-button form104-ritual" data-action="roll" data-rolltype="skill" data-key="ritual"><i class="fas fa-dice"></i> Activate Ritual</a>
+  {{/if}}
+
+  <section class="form104-gear">
+    <h3 class="form104-heading">Gear
+      {{#if canEdit}}<a class="fas fa-pencil" data-action="form104EditItems" data-item-type="gear" data-tooltip="Add, edit or remove gear, tomes and rituals" aria-label="Add, edit or remove gear, tomes and rituals"></a>{{/if}}
+    </h3>
+    <div class="form104-box form104-skills">
+      <div class="form104-box-label form104-gear-row">
+        <span class="form104-armor-title">Item</span>
+        <span>{{localize "DG.Gear.Equipped"}}</span>
+      </div>
+      {{!-- Delta Green's code looks for "li.item" to let an item be dragged to another Agent. --}}
+      <ol class="form104-item-list form104-gear-list">
+        {{#each actor.gear as |gear|}}
+        <li class="item form104-gear-row {{#unless gear.system.equipped}}form104-unequipped{{/unless}}" data-item-id="{{gear.id}}">
+          <img src="{{gear.img}}" alt="">
+          <a class="form104-item-name" data-action="itemAction" data-action-type="edit" data-tooltip-text="{{gear.name}}">{{gear.name}}</a>
+          <a class="form104-equipped" {{#if @root.canEdit}}data-action="toggle" data-prop="system.equipped"{{/if}}
+            role="checkbox" aria-checked="{{#if gear.system.equipped}}true{{else}}false{{/if}}" aria-label="Equipped: {{gear.name}}"><i class="fas fa-check"></i></a>
+        </li>
+        {{/each}}
+        <li class="form104-no-match">{{#if actor.gear.length}}No matching gear.{{else}}No gear yet.{{/if}}</li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="form104-training-tools form104-gear-tools">
+    <label class="form104-search">
+      <input type="text" id="{{actor.uuid}}.search-gear" placeholder="Search gear" autocomplete="off">
+      <i class="fas fa-search"></i>
+    </label>
+  </div>
+</div>

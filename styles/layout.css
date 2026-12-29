@@ -209,7 +209,7 @@
     padding-right: 8px;
   }
 
-  /* ---- Skills, Combat and Bonds tabs ---- */
+  /* ---- Skills, Bonds, Combat and Equipment tabs ---- */
 
   /* The content reaches the window's edge and is padded from the inside. Without
      that, the glow around the dice would be cut off. */
@@ -278,12 +278,16 @@
 
   /* Row / column. Set by hand, because what is in the first column changes with the tab. */
   .form104-statistics,
-  .form104-weapons { grid-area: 1 / 1; }
+  .form104-weapons,
+  .form104-unnatural { grid-area: 1 / 1; }
   .form104-attributes { grid-area: 1 / 2; }
-  .form104-armor { grid-area: 1 / 3; }
-  .form104-luck { grid-area: 2 / 1; }
+  .form104-armor,
+  .form104-gear { grid-area: 1 / 3; }
+  .form104-luck,
+  .form104-ritual { grid-area: 2 / 1; }
   .form104-condition { grid-area: 2 / 2; }
-  .form104-first-aid { grid-area: 2 / 3; }
+  .form104-first-aid,
+  .form104-gear-tools { grid-area: 2 / 3; }
 
   .form104-statistics-grid {
     display: grid;
@@ -529,6 +533,34 @@
     --input-border-color: var(--form104-accent);
   }
 
+  /* A Bond's name and relationship share the space beside the value. Long ones are cut off,
+     so every Bond stays on one line. */
+  .form104-relationship {
+    flex: none;
+    width: 84px;
+  }
+
+  .form104-bond-list .form104-relationship {
+    margin-right: 6px; /* Lines it up with its header. */
+    color: var(--form104-text-muted);
+  }
+
+  .form104-bond-list :is(.form104-skill-name, .form104-relationship) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .form104-bonds-header {
+    gap: 6px;
+    font-size: 11px;
+    line-height: 14px;
+  }
+
+  .form104-bonds-header .form104-skills-title {
+    padding-left: 4px;
+  }
+
   /* Rows hidden by the search box, and headings with no rows left under them. */
   .form104-skill[hidden],
   .form104-skill-group:not(:has(.form104-skill:not([hidden]))),
@@ -546,7 +578,7 @@
 
   /* "contents" makes the browser treat the pieces of this tab as if they sat directly in
      the columns, so they can go on both sides of the attributes. */
-  .form104-main .tab.combat.active {
+  .form104-main .tab:is(.combat, .gear).active {
     display: contents;
   }
 
@@ -589,7 +621,9 @@
   /* The headers and the rows use the same column widths, so they line up. The last
      column leaves room for the scroll bar. */
   .form104-weapon-row,
-  .form104-armor-row {
+  .form104-armor-row,
+  .form104-gear-row,
+  .form104-unnatural-row {
     display: grid;
     flex: none;
     align-items: center;
@@ -606,14 +640,24 @@
     padding-left: 10px;
   }
 
-  .form104-box-label:is(.form104-weapon-row, .form104-armor-row) {
+  .form104-gear-row {
+    grid-template-columns: 28px minmax(0, 1fr) 62px 10px;
+    padding-left: 10px;
+  }
+
+  .form104-unnatural-row {
+    grid-template-columns: 28px minmax(0, 1fr) 70px;
+    padding-left: 10px;
+  }
+
+  .form104-box-label:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row, .form104-unnatural-row) {
     padding-top: 4px;
     padding-right: 0;
     padding-bottom: 4px;
     font-size: 11px;
   }
 
-  .form104-box-label:is(.form104-weapon-row, .form104-armor-row),
+  .form104-box-label:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row, .form104-unnatural-row),
   .form104-wounds .form104-box-label {
     box-sizing: border-box;
     height: 24px; /* Level with the header of HP. */
@@ -629,14 +673,14 @@
     text-align: left;
   }
 
-  li:is(.form104-weapon-row, .form104-armor-row) {
+  li:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row, .form104-unnatural-row) {
     height: 27px; /* Exactly five rows fit at the default size. */
     margin: 0;
     border: none;
     font-size: 13px;
   }
 
-  li:is(.form104-weapon-row, .form104-armor-row):hover {
+  li:is(.form104-weapon-row, .form104-armor-row, .form104-gear-row, .form104-unnatural-row):hover {
     background: var(--form104-accent-soft);
   }
 
@@ -699,13 +743,58 @@
     opacity: 0.45;
   }
 
+  /* ---- Equipment tab ---- */
+
+  /* Once the Agent has a tome or ritual, they replace statistics, and the button for
+     activating a ritual replaces the one for luck. */
+  .form104-columns:has(.tab.gear.active .form104-unnatural) :is(.form104-statistics, .form104-luck) {
+    display: none;
+  }
+
+  .form104-unnatural .form104-box {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .form104-unnatural .form104-box + .form104-box {
+    margin-top: 2px; /* Makes the space between the two boxes 10px, level with the attributes. */
+  }
+
+  .form104-unnatural li.form104-unnatural-row {
+    height: 25px; /* Exactly two rows fit in each box at the default size. */
+  }
+
+  .form104-unnatural-row > :last-child {
+    text-align: left; /* Study time starts right below its header. */
+  }
+
+  /* A name, followed by the crossed-out eye that the Handler sees while it is hidden. */
+  .form104-secret {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding-right: 6px;
+  }
+
+  .form104-secret i {
+    flex: none;
+    font-size: 11px;
+  }
+
+  /* Rows hidden by the search box, and the message for when nothing is left. */
+  li.form104-gear-row[hidden],
+  .form104-gear-list:has(li.form104-gear-row:not([hidden])) .form104-no-match {
+    display: none;
+  }
+
   /* ---- Search box and buttons ---- */
 
   .form104-training-tools {
     display: flex;
     flex: 0 0 30px;
     align-items: center;
-    gap: 14px;
+    gap: 7px;
   }
 
   .form104-search {
@@ -728,18 +817,32 @@
     pointer-events: none;
   }
 
-  .form104-improve {
-    font-size: 22px;
+  /* The small buttons beside the search box. */
+  .form104-tool {
+    flex: none;
+    width: 20px;
+    padding: 2.5px 0; /* Makes them as tall as they are wide. */
+    font-size: 15px;
+    line-height: 1;
+    text-align: center;
+  }
+
+  .form104-hide-zero:not(.form104-on, :hover) {
+    color: var(--form104-text-muted);
+  }
+
+  .form104-hide-zero.form104-on {
+    color: var(--form104-accent);
   }
 
   /* Shown while a skill has a red dot. It does not move, so it costs nothing to draw. */
   .form104-glow {
     border-radius: 50%;
     background: color-mix(in srgb, var(--form104-accent) 45%, transparent);
-    box-shadow: 0 0 10px 8px color-mix(in srgb, var(--form104-accent) 45%, transparent);
+    box-shadow: 0 0 5px 3px color-mix(in srgb, var(--form104-accent) 45%, transparent);
   }
 
-  .form104-improve:hover {
+  .form104-tool:hover {
     color: var(--form104-accent);
   }
 
@@ -892,14 +995,43 @@
     font-size: 13px;
   }
 
-  .form104-background input:hover:enabled,
-  .form104-background input:focus {
+  .form104-background input:read-only {
+    cursor: default;
+  }
+
+  .form104-background input:not(:read-only):is(:hover, :focus) {
     --input-background-color: var(--form104-field);
   }
 
-  .form104-notes {
+  /* The pencil is green while it is switched on. */
+  .form104-editing .form104-heading a {
+    color: var(--form104-accent);
+  }
+
+  /* Foundry's text editor, filling the box whether it is open or not. */
+  .form104-notes prose-mirror {
+    --min-height: 0;
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    border: none;
+  }
+
+  /* The pencil beside the heading does this. */
+  .form104-notes prose-mirror button.toggle {
+    display: none;
+  }
+
+  .form104-notes .editor-container {
     flex: 1;
     min-height: 0;
+  }
+
+  .form104-notes .editor-content {
     padding: 8px 12px;
     overflow-y: auto;
     overflow-wrap: anywhere;
@@ -908,7 +1040,12 @@
     user-select: text;
   }
 
-  .form104-notes > :first-child {
+  .form104-notes prose-mirror > .editor-content {
+    position: absolute;
+    inset: 0;
+  }
+
+  .form104-notes .editor-content > :first-child {
     margin-top: 0;
   }
 
@@ -1047,23 +1184,6 @@
     flex: none;
     width: 18px;
     height: 18px;
-  }
-
-  /* The text editor fills its window. */
-  .form104-notes-body {
-    height: 100%;
-  }
-
-  .form104-notes-body prose-mirror {
-    flex: 1;
-    min-height: 0;
-  }
-
-  /* Undo the look of explanations for paragraphs that belong to the notes. */
-  .form104-notes-body prose-mirror p {
-    margin: 0 0 8px;
-    color: inherit;
-    font-size: 13px;
   }
 
   .form104-editor-body button[type="submit"] {

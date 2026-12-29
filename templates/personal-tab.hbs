@@ -1,37 +1,40 @@
 {{!-- The Personal tab. Players with limited access to an Agent see only this tab. --}}
 <div class="tab personal form104-personal {{tabs.personal.cssClass}}" data-group="primary" data-tab="personal">
-  <section>
-    <h3 class="form104-heading">Background</h3>
+  {{!-- "readonly" locks a box but still lets players select and copy its text. --}}
+  <section class="{{#if isEditingBackground}}form104-editing{{/if}}">
+    <h3 class="form104-heading">Background
+      {{#if canEdit}}<a class="fas fa-pencil" data-action="form104EditBackground" data-tooltip="Switch editing on or off" aria-label="Switch editing the background on or off"></a>{{/if}}
+    </h3>
     <div class="form104-box form104-background">
       <label>
         <span>Age</span>
-        <input type="text" name="system.biography.age" value="{{actor.system.biography.age}}" placeholder="{{localize 'DG.CV.AgeAndDoBPlaceholder'}}">
+        <input type="text" name="system.biography.age" value="{{actor.system.biography.age}}" placeholder="{{localize 'DG.CV.AgeAndDoBPlaceholder'}}" {{#unless isEditingBackground}}readonly{{/unless}}>
       </label>
       <label>
         <span>{{localize "DG.CV.Sex"}}</span>
-        <input type="text" name="system.biography.sex" value="{{actor.system.biography.sex}}" placeholder="{{localize 'DG.CV.SexPlaceholder'}}">
+        <input type="text" name="system.biography.sex" value="{{actor.system.biography.sex}}" placeholder="{{localize 'DG.CV.SexPlaceholder'}}" {{#unless isEditingBackground}}readonly{{/unless}}>
       </label>
       <label>
         <span>{{localize "DG.CV.Nationality"}}</span>
-        <input type="text" name="system.biography.nationality" value="{{actor.system.biography.nationality}}" placeholder="{{localize 'DG.CV.NationalityPlaceholder'}}">
+        <input type="text" name="system.biography.nationality" value="{{actor.system.biography.nationality}}" placeholder="{{localize 'DG.CV.NationalityPlaceholder'}}" {{#unless isEditingBackground}}readonly{{/unless}}>
       </label>
       <label>
         <span>{{localize "DG.CV.Employer"}}</span>
-        <input type="text" name="system.biography.employer" value="{{actor.system.biography.employer}}" placeholder="{{localize 'DG.CV.EmployerPlaceholder'}}">
+        <input type="text" name="system.biography.employer" value="{{actor.system.biography.employer}}" placeholder="{{localize 'DG.CV.EmployerPlaceholder'}}" {{#unless isEditingBackground}}readonly{{/unless}}>
       </label>
       <label>
         <span>{{localize "DG.CV.Education"}}</span>
-        <input type="text" name="system.biography.education" value="{{actor.system.biography.education}}" placeholder="{{localize 'DG.CV.EducationPlaceholder'}}">
+        <input type="text" name="system.biography.education" value="{{actor.system.biography.education}}" placeholder="{{localize 'DG.CV.EducationPlaceholder'}}" {{#unless isEditingBackground}}readonly{{/unless}}>
       </label>
     </div>
   </section>
 
-  <section>
+  <section class="{{#if isEditingNotes}}form104-editing{{/if}}">
     <h3 class="form104-heading">Notes
-      {{#if canEdit}}<a class="fas fa-pencil" data-action="form104EditNotes" data-tooltip="Edit notes" aria-label="Edit notes"></a>{{/if}}
+      {{#if canEdit}}<a class="fas fa-pencil" data-action="form104EditNotes" data-tooltip="Switch editing on or off" aria-label="Switch editing the notes on or off"></a>{{/if}}
     </h3>
-    {{!-- Three braces keep the formatting. Foundry has already cleaned this HTML. --}}
-    <div class="form104-box"><div class="form104-notes">{{{notes}}}</div></div>
+    {{!-- Delta Green prepares this text editor. Three braces keep it as HTML. --}}
+    <div class="form104-box form104-notes">{{{richText.description}}}</div>
     {{!-- Follows the Delta Green setting for this campaign, which only shows it to the Handler. --}}
     {{#if (showImpossibleLandscapesContent)}}
     <a class="form104-button" data-action="form104OpenLandscapes"><i class="fas fa-eye"></i> Impossible Landscapes</a>

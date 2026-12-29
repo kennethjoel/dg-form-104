@@ -18,10 +18,42 @@ import { createDGRollChatMessage } from "../../../systems/deltagreen/module/chat
 import { createDGRollFromDataset } from "../../../systems/deltagreen/module/roll/roll.js";
 import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/melee-damage.js";
 import { DISORDER_OPTIONS, getDisorderLabel } from "../../../systems/deltagreen/module/profession/disorders.js";
-import { prepareProseMirrorInput } from "../../../systems/deltagreen/module/utils/rich-text.js";
 
-const TEMPLATES = "modules/dg-form-104/templates";
+const MODULE_ID = "dg-form-104";
+const TEMPLATES = `modules/${MODULE_ID}/templates`;
+const HIDE_ZERO_SKILLS = "hideZeroSkills"; // The name of a setting, registered at the end of this file.
+// The tabs from left to right, by Delta Green's names. "motivations" is Bonds and "gear" is Equipment.
+const TAB_ORDER = ["skills", "motivations", "combat", "gear", "personal", "effects"];
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
+
+// The kinds of items a pencil can open a window for. "list" is where Delta Green's sheet puts
+// the sorted items on the Agent. "hasPack" means that Delta Green has a list to pick from.
+const ITEM_KINDS = {
+  weapon: { label: "Weapons", list: "weapons", hasPack: true },
+  armor: { label: "Armor", list: "armor", hasPack: true },
+  gear: { label: "Gear", list: "gear" },
+  tome: { label: "Tomes", list: "tomes" },
+  ritual: { label: "Rituals", list: "rituals" },
+};
+
+// One kind of item on an Agent, ready for a template. Until the Handler reveals a tome or
+// ritual, players see "???" instead of its name and study time, as in Delta Green.
+function readItems(actor, type) {
+  const { label, list, hasPack } = ITEM_KINDS[type];
+  const items = actor[list].map((item) => {
+    const isSecret = item.system.revealed === false; // Other kinds do not have "revealed".
+    const isMasked = isSecret && !game.user.isGM;
+    return {
+      id: item.id,
+      img: item.img,
+      name: isMasked ? "???" : item.name,
+      studyTime: isMasked ? "???" : item.system.studyTime, // Only tomes and rituals have one.
+      isSecret: isSecret && game.user.isGM,
+    };
+  });
+  const isAlphabetical = actor.system.settings.sorting[`${type}SortAlphabetical`];
+  return { type, label, hasPack, items, isAlphabetical };
+}
 
 // Used by the small windows: hands a click over to the same action on the Agent's sheet.
 function runSheetAction(event, target) {
@@ -42,7 +74,7 @@ function readPsychology(actor) {
       isLost: crossedOut,
       disorder: crossedOut ? getDisorderLabel(disorder) : "",
       isAcute: acuteEpisode,
-      replacedNothing: Boolean(item.flags?.["dg-form-104"]?.replacedNothing),
+      replacedNothing: Boolean(item.flags?.[MODULE_ID]?.replacedNothing),
     };
   });
   return {
@@ -73,11 +105,13 @@ class Form104AgentSheet extends DGAgentSheet {
       form104EditItems: Form104AgentSheet.openItemEditor,
       form104OpenProject: Form104AgentSheet.openProjectWindow,
       form104OpenFirstAid: Form104AgentSheet.openFirstAidWindow,
-      form104EditNotes: Form104AgentSheet.openNotesWindow,
+      form104EditNotes: Form104AgentSheet.toggleNotes,
+      form104EditBackground: Form104AgentSheet.toggleBackground,
       form104EditPsychology: Form104AgentSheet.openPsychologyWindow,
       form104OpenLandscapes: Form104AgentSheet.openLandscapesWindow,
       form104OpenRest: Form104AgentSheet.openRestWindow,
       form104ToggleFailed: Form104AgentSheet.toggleFailed,
+      form104ToggleZeroSkills: Form104AgentSheet.toggleZeroSkills,
     },
   };
 
@@ -100,6 +134,7 @@ class Form104AgentSheet extends DGAgentSheet {
         `${TEMPLATES}/skill-row.hbs`,
         `${TEMPLATES}/bonds-tab.hbs`,
         `${TEMPLATES}/combat-tab.hbs`,
+        `${TEMPLATES}/gear-tab.hbs`,
         `${TEMPLATES}/personal-tab.hbs`,
       ],
       // Keeps the scroll position when the sheet redraws after a change.
@@ -108,7 +143,10 @@ class Form104AgentSheet extends DGAgentSheet {
         ".form104-bond-list",
         ".form104-weapon-list",
         ".form104-armor-list",
-        ".form104-notes",
+        ".form104-gear-list",
+        ".form104-tome-list",
+        ".form104-ritual-list",
+        ".form104-notes .editor-content",
         ".form104-motivation-list",
         ".form104-disorder-list",
       ],
@@ -117,7 +155,11 @@ class Form104AgentSheet extends DGAgentSheet {
 
   // What was typed in the search box of each tab. Kept here because the boxes themselves
   // are replaced each time the sheet redraws.
-  searchText = { skills: "", motivations: "" };
+  searchText = { skills: "", motivations: "", gear: "" };
+
+  // Whether the pencils beside Background and Notes are switched on. Off when the sheet opens.
+  isEditingBackground = false;
+  isEditingNotes = false;
 
   // The open windows for editing items, one for each kind.
   itemEditors = {};
@@ -131,14 +173,13 @@ class Form104AgentSheet extends DGAgentSheet {
     // Makes the dice glow. True while at least one skill has a red dot.
     context.hasFailedSkill = this.actor.system.sortedSkills.some((skill) => skill.failure);
     // Delta Green's sheet already adds "bonds".
+    context.isEditingBackground = this.isEditingBackground;
+    context.isEditingNotes = this.isEditingNotes;
     Object.assign(context, readPsychology(this.actor)); // Adds "motivations" and "disorders".
-    // Turns links to other documents in the notes into something to click.
-    context.notes = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
-      this.actor.system.physical.description ?? "",
-      { rollData: this.actor.getRollData(), relativeTo: this.actor },
-    );
     // Delta Green's sheet has already sorted "actor.weapons".
     context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
+    context.unnatural = [readItems(this.actor, "tome"), readItems(this.actor, "ritual")];
+    context.hasUnnatural = context.unnatural.some((group) => group.items.length > 0);
     return context;
   }
 
@@ -158,17 +199,23 @@ class Form104AgentSheet extends DGAgentSheet {
     };
   }
 
-  // Names one tab differently from the original sheet, because only Bonds are left in it.
+  // Puts the tabs in our order. Names one differently from the original sheet, because only
+  // Bonds are left in it.
   _prepareTabs(group) {
     const tabs = super._prepareTabs(group);
     if (tabs.motivations) tabs.motivations.label = "Bonds";
-    return tabs;
+    // Foundry also asks for groups without these tabs, and players with limited access only
+    // get one. A tab that is not in the list goes first instead of disappearing.
+    return Object.fromEntries(
+      Object.entries(tabs).sort(([a], [b]) => TAB_ORDER.indexOf(a) - TAB_ORDER.indexOf(b)),
+    );
   }
 
   // Runs each time the sheet is drawn.
   async _onRender(context, options) {
     await super._onRender(context, options);
     this.fitHeight();
+    this.setUpNotes();
 
     // Delta Green can remove tooltips, depending on a system setting. These
     // explain symbols without a label, so they are added afterwards.
@@ -183,6 +230,12 @@ class Form104AgentSheet extends DGAgentSheet {
       "<strong>Apply Skill Improvements</strong><br>Use at the end of a session. " +
         "Raises every skill with a red dot, then clears the dots. " +
         "You can review the list before anything changes.",
+    );
+
+    this.addTooltip(
+      ".form104-hide-zero",
+      "<strong>Hide skills at 0</strong><br>Click to hide or show them. Searching still finds " +
+        "them, and a skill with a red dot always stays in the list.",
     );
 
     this.addTooltip(
@@ -207,6 +260,95 @@ class Form104AgentSheet extends DGAgentSheet {
     if (this.isEditable) {
       for (const value of this.element.querySelectorAll("[data-attribute]")) this.setUpStepping(value);
     }
+  }
+
+  // ---- Background and Notes ----
+
+  // Unlocks the boxes, or locks them again.
+  static toggleBackground(event, target) {
+    this.isEditingBackground = !this.isEditingBackground;
+    const section = target.closest("section");
+    // Leaving the box that is being typed in is what saves it.
+    if (section.contains(document.activeElement)) document.activeElement.blur();
+    section.classList.toggle("form104-editing", this.isEditingBackground);
+    for (const input of section.querySelectorAll("input")) input.readOnly = !this.isEditingBackground;
+  }
+
+  // The notes are Foundry's own text editor element. It shows the text until it is opened.
+  get notesEditor() {
+    return this.element?.querySelector(".form104-notes prose-mirror");
+  }
+
+  static toggleNotes(event, target) {
+    this.isEditingNotes = !this.isEditingNotes;
+    this.isTypingNotes = this.isEditingNotes;
+    target.closest("section").classList.toggle("form104-editing", this.isEditingNotes);
+    if (this.isEditingNotes) this.notesEditor.open = true;
+    else this.notesEditor.save(); // Also closes it. The sheet then saves it like any other field.
+  }
+
+  // Runs after every redraw, which always brings a new, closed editor.
+  setUpNotes() {
+    const editor = this.notesEditor;
+    if (!editor) return;
+    // Foundry sends these events once the editor has opened or closed.
+    editor.addEventListener("open", () => {
+      if (this.isTypingNotes) editor.focus();
+    });
+    editor.addEventListener("close", () => {
+      // "setTimeout" waits until the editor has finished closing.
+      setTimeout(() => {
+        if (!editor.isConnected) return; // A redraw has already replaced it.
+        // The editor's own save button closes it, but only the pencil should.
+        if (this.isEditingNotes) editor.open = true;
+        else if (this.missedRedraw) this.render();
+      });
+    });
+    if (this.isEditingNotes && this.isEditable) editor.open = true;
+  }
+
+  // A redraw replaces the editor, which would interrupt someone who is typing and lose text
+  // that is not saved yet. So redraws wait until the next click elsewhere on the sheet.
+  _canRender(options) {
+    this.missedRedraw = Boolean(this.rendered && this.isTypingNotes && this.notesEditor?.open);
+    return this.missedRedraw ? false : super._canRender(options);
+  }
+
+  // Runs once, when the sheet opens. "capture" makes these run before the clicked element
+  // does its own work.
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    const listen = (type, listener) => this.element.addEventListener(type, listener, { capture: true });
+    listen("focusin", (event) => {
+      if (this.isEditingNotes && event.target.closest(".form104-notes")) this.isTypingNotes = true;
+    });
+    // Pressing the button on a pencil would leave the box that is being typed in. That saves it
+    // and redraws the sheet, and the pencil could be replaced before the click is complete.
+    listen("mousedown", (event) => {
+      const pencils = "[data-action=form104EditBackground], [data-action=form104EditNotes]";
+      if (event.target.closest(pencils)) event.preventDefault();
+    });
+    listen("click", (event) => {
+      const isNotes = event.target.closest(".form104-notes, [data-action=form104EditNotes]");
+      if (this.isTypingNotes && !isNotes) this.pauseTyping();
+    });
+  }
+
+  // Saves the notes so far and catches up on redraws. The editor stays open.
+  async pauseTyping() {
+    this.isTypingNotes = false;
+    const editor = this.notesEditor;
+    if (editor?.open && editor.isDirty()) {
+      await this.actor.update({ "system.physical.description": editor.value });
+    }
+    if (this.missedRedraw && this.rendered) this.render();
+  }
+
+  // Closing the sheet saves the notes and switches both pencils off.
+  async _preClose(options) {
+    await super._preClose(options);
+    this.isEditingBackground = this.isEditingNotes = this.isTypingNotes = false;
+    if (this.notesEditor?.open) this.notesEditor.save();
   }
 
   setUpSearch(search) {
@@ -271,7 +413,7 @@ class Form104AgentSheet extends DGAgentSheet {
     await weapon.update({ "system.ammo": input.value.trim() });
   }
 
-  // Makes the window exactly as tall as the Skills, Combat and Bonds tabs need, so the list ends level
+  // Makes the window exactly as tall as the tabs with attributes need, so the list ends level
   // with the boxes beside it. Fonts and other modules change the height a little, so it is
   // measured, and measured again over the next few frames while the window settles. After
   // that it stops, so it never undoes a player's own resizing.
@@ -302,19 +444,34 @@ class Form104AgentSheet extends DGAgentSheet {
     if (element) element.dataset.tooltip = text;
   }
 
-  // Hides rows that do not match. The sheet is not redrawn, so typing stays fast.
+  // Hides rows that do not match. The sheet is not redrawn, so typing stays fast. Without a
+  // search, it also hides the skills at 0 if the player chose that.
   filterRows(tab, searchText) {
     const text = searchText.trim().toLowerCase();
-    for (const row of tab.querySelectorAll(".form104-skill")) {
-      const name = row.querySelector(".form104-skill-name").textContent;
-      row.hidden = !name.toLowerCase().includes(text);
+    const hidesZero = game.settings.get(MODULE_ID, HIDE_ZERO_SKILLS);
+    for (const row of tab.querySelectorAll(".form104-skill, li.form104-gear-row")) {
+      const name = row.querySelector(".form104-skill-name, .form104-item-name").textContent;
+      const isZero = row.matches(".form104-untrained:not(:has(.form104-failed))");
+      row.hidden = text ? !name.toLowerCase().includes(text) : hidesZero && isZero;
     }
+    tab.querySelector(".form104-hide-zero")?.classList.toggle("form104-on", hidesZero);
+  }
+
+  static toggleZeroSkills() {
+    game.settings.set(MODULE_ID, HIDE_ZERO_SKILLS, !game.settings.get(MODULE_ID, HIDE_ZERO_SKILLS));
   }
 
   // Adds or removes a red dot. "path" is where the Agent stores the mark for that skill.
   static toggleFailed(event, target) {
     const { path } = target.dataset;
     return this.actor.update({ [path]: !foundry.utils.getProperty(this.actor, path) });
+  }
+
+  // Delta Green calls this to add an item. New tomes and rituals start hidden from players,
+  // so a player could not even name the one they just added. Theirs are revealed right away.
+  async _onItemCreate(type) {
+    const [item] = await super._onItemCreate(type);
+    if (item.system.revealed === false && !game.user.isGM) await item.update({ "system.revealed": true });
   }
 
   // Foundry calls actions with "this" set to the sheet, even though they are static.
@@ -357,11 +514,6 @@ class Form104AgentSheet extends DGAgentSheet {
   static openFirstAidWindow() {
     this.firstAidWindow ??= new Form104FirstAidWindow({ document: this.actor });
     this.firstAidWindow.render({ force: true });
-  }
-
-  static openNotesWindow() {
-    this.notesWindow ??= new Form104NotesWindow({ document: this.actor });
-    this.notesWindow.render({ force: true });
   }
 
   static openPsychologyWindow() {
@@ -520,7 +672,8 @@ class Form104BondEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   }
 }
 
-// The windows behind the pencils on the Combat tab. "itemType" is "weapon" or "armor".
+// The windows behind the pencils on the Combat and Equipment tabs. "itemType" is one of
+// ITEM_KINDS, or "unnatural" for tomes and rituals together.
 class Form104ItemEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   static DEFAULT_OPTIONS = {
     classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
@@ -538,11 +691,9 @@ class Form104ItemEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   };
 
   get title() {
-    return `${this.itemLabel}: ${this.document.name}`;
-  }
-
-  get itemLabel() {
-    return this.options.itemType === "weapon" ? "Weapons" : "Armor";
+    const { itemType } = this.options;
+    const label = itemType === "unnatural" ? "Tomes and Rituals" : ITEM_KINDS[itemType].label;
+    return `${label}: ${this.document.name}`;
   }
 
   async _prepareContext(options) {
@@ -552,10 +703,10 @@ class Form104ItemEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
 
     // Delta Green's sheet sorts the items and puts them on the Agent.
     actor.sheet._prepareCharacterItems();
-    context.items = itemType === "weapon" ? actor.weapons : actor.armor;
-    context.isAlphabetical = actor.system.settings.sorting[`${itemType}SortAlphabetical`];
-    context.itemType = itemType;
-    context.itemLabel = this.itemLabel;
+    const types = itemType === "unnatural" ? ["tome", "ritual"] : [itemType];
+    context.groups = types.map((type) => readItems(actor, type));
+    context.hasHeadings = types.length > 1;
+    context.isGear = itemType === "gear"; // Offers to add the first tome or ritual.
     return context;
   }
 }
@@ -796,54 +947,6 @@ class Form104RestWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
   }
 }
 
-// The window behind the pencil beside Notes, with Foundry's text editor.
-class Form104NotesWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
-  static DEFAULT_OPTIONS = {
-    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor", "form104-notes-window"],
-    position: { width: 600, height: 440 },
-    window: { resizable: true },
-    sheetConfig: false,
-    // The editor's own save button counts as a change.
-    form: { handler: Form104NotesWindow.save, submitOnChange: true, closeOnSubmit: false },
-  };
-
-  static PARTS = {
-    editor: { template: `${TEMPLATES}/notes-window.hbs` },
-  };
-
-  get title() {
-    return `Notes: ${this.document.name}`;
-  }
-
-  async _prepareContext(options) {
-    const context = await super._prepareContext(options);
-    context.editor = await prepareProseMirrorInput(this.document, "physical.description", { toggled: false });
-    return context;
-  }
-
-  // The window would normally redraw when the Agent changes, such as when they lose HP, and
-  // text that is not saved yet would be lost. Drawing no parts leaves the editor alone.
-  _configureRenderOptions(options) {
-    super._configureRenderOptions(options);
-    if (!options.isFirstRender) options.parts = [];
-  }
-
-  static async save(event, form, formData) {
-    await this.document.update({
-      "system.physical.description": formData.object["system.physical.description"],
-    });
-  }
-
-  // Closing the window saves too.
-  async _preClose(options) {
-    await super._preClose(options);
-    const editor = this.element.querySelector("prose-mirror");
-    if (this.isEditable && editor?.isDirty()) {
-      await this.document.update({ "system.physical.description": editor.value });
-    }
-  }
-}
-
 // The window behind the pencil beside Psychology, for motivations and disorders.
 class Form104PsychologyWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
   static DEFAULT_OPTIONS = {
@@ -896,7 +999,7 @@ class Form104PsychologyWindow extends HandlebarsApplicationMixin(DocumentSheetV2
         name: disorder,
         type: "motivation",
         system: { crossedOut: true, disorder },
-        flags: { "dg-form-104": { replacedNothing: true } },
+        flags: { [MODULE_ID]: { replacedNothing: true } },
       },
     ]);
   }
@@ -904,7 +1007,7 @@ class Form104PsychologyWindow extends HandlebarsApplicationMixin(DocumentSheetV2
   // Brings back the motivation that the disorder replaced, if there was one.
   static async removeDisorder(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
-    if (item.flags?.["dg-form-104"]?.replacedNothing) await item.delete();
+    if (item.flags?.[MODULE_ID]?.replacedNothing) await item.delete();
     else await item.update({ "system.crossedOut": false, "system.disorder": "", "system.acuteEpisode": false });
   }
 }
@@ -937,7 +1040,21 @@ class Form104LandscapesWindow extends HandlebarsApplicationMixin(DocumentSheetV2
 // Offer the sheet to Foundry and use it by default for Agents. The original stays
 // available from the sheet's three-dot menu, under the sheet configuration.
 Hooks.once("init", () => {
-  foundry.documents.collections.Actors.registerSheet("dg-form-104", Form104AgentSheet, {
+  game.settings.register(MODULE_ID, HIDE_ZERO_SKILLS, {
+    name: "Hide skills at 0",
+    scope: "client", // Saved in this player's browser, for every Agent they open.
+    config: false, // Hidden from the settings window. The button on the Skills tab changes it.
+    type: Boolean,
+    default: false,
+    onChange: () => {
+      for (const app of foundry.applications.instances.values()) {
+        const tab = app instanceof Form104AgentSheet && app.element?.querySelector(".tab.skills");
+        if (tab) app.filterRows(tab, app.searchText.skills);
+      }
+    },
+  });
+
+  foundry.documents.collections.Actors.registerSheet(MODULE_ID, Form104AgentSheet, {
     types: ["agent"],
     makeDefault: true,
     themes: null,
