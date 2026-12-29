@@ -6,7 +6,7 @@
 
 // Delta Green does not offer its sheet class to modules, so it is imported by file
 // path. If a Delta Green update moves this file, only this script stops working:
-// Agents fall back to the original sheet and main.js still themes it.
+// Agents fall back to Delta Green's original sheet.
 import DGAgentSheet from "../../../systems/deltagreen/module/sheets/agent-sheet.js";
 
 const TEMPLATES = "modules/dg-form-104/templates";
@@ -16,7 +16,8 @@ const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api
 class Form104AgentSheet extends DGAgentSheet {
   // Foundry merges these with Delta Green's options.
   static DEFAULT_OPTIONS = {
-    classes: ["form104-sheet"],
+    // Added to Delta Green's own classes. "form104" turns on the theme in styles/agent-sheet.css.
+    classes: ["form104", "form104-sheet"],
     position: { width: 920, height: 410 },
     actions: {
       form104EditSkills: Form104AgentSheet.openSkillEditor,
@@ -154,8 +155,8 @@ class Form104AgentSheet extends DGAgentSheet {
 // The window behind the pencil icon. DocumentSheetV2 redraws it when the Agent changes.
 class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   static DEFAULT_OPTIONS = {
-    // "agent-sheet" makes the theme in styles/agent-sheet.css apply here too.
-    classes: ["deltagreen", "agent-sheet", "form104-editor"],
+    // "form104" is our theme. The first two bring in Delta Green's own Agent sheet styles.
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
     position: { width: 460, height: "auto" },
     sheetConfig: false,
     actions: {
@@ -198,6 +199,6 @@ Hooks.once("init", () => {
     types: ["agent"],
     makeDefault: true,
     themes: null,
-    label: "DG Form 104 Agent Sheet",
+    label: "Form 104 Agent Sheet",
   });
 });

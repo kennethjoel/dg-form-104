@@ -1,7 +1,7 @@
 # DG Form 104
 
-A Foundry VTT module for the Delta Green system. It rearranges the
-Agent sheet and gives it dark and light themes that match [Carolingian UI](https://github.com/crlngn/crlngn-ui).
+A Foundry VTT module for the Delta Green system. It adds a
+rearranged Agent sheet with dark and light themes that match [Carolingian UI](https://github.com/crlngn/crlngn-ui).
 The sun or moon icon in the sheet's title bar switches between them.
 Carolingian UI is optional. When it is active, the sheet uses its accent color and font.
 
@@ -39,7 +39,8 @@ The folder must be named `dg-form-104`, the same as the `id` in `module.json`.
 
 The rearranged sheet is the default for Agents. To use Delta Green's own for one Agent,
 open the three-dot menu in the sheet's title bar, choose the sheet configuration and
-pick the Delta Green sheet. The themes work on both.
+pick the Delta Green sheet. It looks exactly as it does without this module. To come back,
+pick **Form 104 Agent Sheet** in the same place.
 
 ## Scope
 

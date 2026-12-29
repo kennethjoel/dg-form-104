@@ -1,14 +1,14 @@
 /*
-  Dark and light themes for the Delta Green Agent sheet.
+  Dark and light themes for the Form 104 Agent sheet.
 
-  Every rule sits inside ".deltagreen.agent-sheet", which matches only the Agent
-  sheet window. NPC, vehicle and item sheets are not affected.
+  Every rule sits inside ".deltagreen.form104". Only our own two windows have the
+  "form104" class (see scripts/agent-sheet.js), so Delta Green's sheets are not affected.
 
   Foundry loads module styles after system styles, so these rules win over Delta
   Green's without "!important".
 */
 
-.deltagreen.agent-sheet {
+.deltagreen.form104 {
   /* ---- Dark palette, the default. To change the look, start here. ---- */
 
   /* var(--a, b) means "use --a if it exists, otherwise b". Carolingian UI sets
