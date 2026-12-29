@@ -23,6 +23,8 @@ Hooks.once("init", () => {
 // when a window opens and each time it updates.
 Hooks.on("renderForm104AgentSheet", addTheme);
 Hooks.on("renderForm104SkillEditor", addTheme); // The skill editing window.
+Hooks.on("renderForm104BondEditor", addTheme); // The Bond editing window.
+Hooks.on("renderForm104ProjectWindow", addTheme); // The window for projecting Sanity loss.
 Hooks.on("renderForm104RestWindow", addTheme); // The rest window.
 
 function addTheme(sheet) {

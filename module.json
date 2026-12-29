@@ -2,7 +2,7 @@
   "id": "dg-form-104",
   "title": "DG Form 104",
   "description": "A rearranged Delta Green Agent sheet with dark and light themes, styled to sit alongside Carolingian UI.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
