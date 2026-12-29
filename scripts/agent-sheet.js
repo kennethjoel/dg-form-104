@@ -18,7 +18,10 @@ class Form104AgentSheet extends DGAgentSheet {
   static DEFAULT_OPTIONS = {
     classes: ["form104-sheet"],
     position: { width: 920, height: 410 },
-    actions: { form104EditSkills: Form104AgentSheet.openSkillEditor },
+    actions: {
+      form104EditSkills: Form104AgentSheet.openSkillEditor,
+      form104ToggleFailed: Form104AgentSheet.toggleFailed,
+    },
   };
 
   // The sheet is drawn in three parts. The names must stay the same as Delta
@@ -33,7 +36,7 @@ class Form104AgentSheet extends DGAgentSheet {
     rightBar: {
       template: `${TEMPLATES}/body.hbs`,
       // Templates used inside this one. Foundry needs them listed to load them.
-      templates: [...DGAgentSheet.PARTS.rightBar.templates, `${TEMPLATES}/skills-tab.hbs`],
+      templates: [...DGAgentSheet.PARTS.rightBar.templates, `${TEMPLATES}/skills-tab.hbs`, `${TEMPLATES}/skill-row.hbs`],
       // Keeps the scroll position when the sheet redraws after a change.
       scrollable: [".form104-skill-list"],
     },
@@ -71,7 +74,7 @@ class Form104AgentSheet extends DGAgentSheet {
       ".form104-failed-header",
       "<strong>Failed skill checks</strong><br>A red dot means this skill was failed during " +
         "the session, so it can improve. At the end of the session, click the dice below the " +
-        "list to raise every marked skill. Use the pencil to add or remove a mark by hand.",
+        "list to raise every marked skill. Click the space beside a skill to add or remove its dot.",
     );
     this.addTooltip(
       ".form104-improve",
@@ -98,15 +101,19 @@ class Form104AgentSheet extends DGAgentSheet {
 
   // Makes the window exactly as tall as the Skills tab needs, so the skill list ends level
   // with the boxes beside it. Fonts and other modules change the height a little, so it is
-  // measured. This happens once, so it never undoes a player's own resizing.
-  fitHeight() {
-    const columns = this.element.querySelector(".tab.skills.active .form104-columns");
+  // measured, and measured again over the next few frames while the window settles. After
+  // that it stops, so it never undoes a player's own resizing.
+  fitHeight(checksLeft = 5) {
+    const columns = this.element?.querySelector(".tab.skills.active .form104-columns");
     if (this.isFitted || !columns) return;
-    this.isFitted = true;
     const needed = parseFloat(getComputedStyle(columns).minHeight);
     const tab = columns.parentElement;
     const available = tab.clientHeight - parseFloat(getComputedStyle(tab).paddingBottom);
-    this.setPosition({ height: this.element.offsetHeight + needed - available });
+    if (Math.abs(needed - available) >= 1) {
+      this.setPosition({ height: this.element.offsetHeight + needed - available });
+    }
+    if (checksLeft > 0) requestAnimationFrame(() => this.fitHeight(checksLeft - 1));
+    else this.isFitted = true;
   }
 
   // Delta Green calls this when the window's resize corner is double-clicked.
@@ -131,6 +138,12 @@ class Form104AgentSheet extends DGAgentSheet {
     }
   }
 
+  // Adds or removes a red dot. "path" is where the Agent stores the mark for that skill.
+  static toggleFailed(event, target) {
+    const { path } = target.dataset;
+    return this.actor.update({ [path]: !foundry.utils.getProperty(this.actor, path) });
+  }
+
   // Foundry calls actions with "this" set to the sheet, even though they are static.
   static openSkillEditor() {
     this.skillEditor ??= new Form104SkillEditor({ document: this.actor });
@@ -138,16 +151,13 @@ class Form104AgentSheet extends DGAgentSheet {
   }
 }
 
-// The window behind the pencil icon. DocumentSheetV2 saves each field to the Agent
-// by its "name", and redraws the window when the Agent changes.
+// The window behind the pencil icon. DocumentSheetV2 redraws it when the Agent changes.
 class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   static DEFAULT_OPTIONS = {
     // "agent-sheet" makes the theme in styles/agent-sheet.css apply here too.
     classes: ["deltagreen", "agent-sheet", "form104-editor"],
-    position: { width: 640, height: 640 },
-    window: { resizable: true },
+    position: { width: 460, height: "auto" },
     sheetConfig: false,
-    form: { submitOnChange: true },
     actions: {
       typedSkillAction: Form104SkillEditor.runSheetAction,
       specialTrainingAction: Form104SkillEditor.runSheetAction,
@@ -156,11 +166,11 @@ class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   };
 
   static PARTS = {
-    editor: { template: `${TEMPLATES}/skill-editor.hbs`, scrollable: [".form104-editor-list"] },
+    editor: { template: `${TEMPLATES}/skill-editor.hbs` },
   };
 
   get title() {
-    return `Edit Skills & Training: ${this.document.name}`;
+    return `Training & Custom Skills: ${this.document.name}`;
   }
 
   async _prepareContext(options) {
@@ -169,17 +179,7 @@ class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
 
     // Delta Green's sheet already knows how to name and sort these.
     actor.sheet._sortSkills();
-    context.skills = actor.system.sortedSkills.map((skill) => {
-      const group = skill.skillKind === "typed" ? "typedSkills" : "skills";
-      // "_source" is the saved value, before any active effects change it.
-      const saved = actor._source.system[group]?.[skill.key]?.proficiency;
-      return {
-        ...skill,
-        path: `system.${group}.${skill.key}`,
-        isTyped: skill.skillKind === "typed",
-        value: skill.isCalculatedValue ? skill.proficiency : (saved ?? skill.proficiency),
-      };
-    });
+    context.customSkills = actor.system.sortedSkills.filter((skill) => skill.skillKind === "typed");
     context.trainings = actor.sheet._prepareSpecialTrainingBlocks();
     return context;
   }

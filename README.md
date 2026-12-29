@@ -9,10 +9,10 @@ Carolingian UI is optional. When it is active, the sheet uses its accent color a
 | --- | --- |
 | `module.json` | The manifest. Tells Foundry the module's id, compatibility and which files to load. |
 | `styles/agent-sheet.css` | The look. Both sets of colors are at the top. |
-| `styles/layout.css` | Where things sit on the rearranged sheet and in the edit window. |
+| `styles/layout.css` | Where things sit on the rearranged sheet and in the training window. |
 | `scripts/main.js` | The title bar icon, and remembering which theme each player chose. |
-| `scripts/agent-sheet.js` | The rearranged sheet, the skill search and the edit window. |
-| `templates/` | The HTML that the sheet and the edit window are filled in from. |
+| `scripts/agent-sheet.js` | The rearranged sheet, the skill list and search, and the training window. |
+| `templates/` | The HTML that the sheet and the training window are filled in from. |
 
 ## Install for development (Windows)
 

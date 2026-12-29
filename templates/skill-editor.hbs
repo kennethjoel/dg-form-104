@@ -1,41 +1,35 @@
-{{!-- The window behind the pencil icon. Each change is saved right away. --}}
+{{!-- The window behind the pencil icon. Skill values are edited on the sheet itself. --}}
 <div class="form104-editor-body">
-  <p>Changes are saved as you make them. Tick the box beside a skill that was failed this session.</p>
-
-  <div class="form104-editor-list">
-    <div class="form104-editor-grid">
-      {{#each skills as |skill|}}
-      <div class="form104-editor-row">
-        <span class="form104-editor-name">
-          {{~#if skill.isTyped}}{{skill.displayLabel}}{{else}}{{localizeWithFallback (concat "DG.Skills." skill.key) skill.label}}{{/if~}}
-        </span>
-        {{#if skill.isTyped}}
-        <a class="fas fa-edit" data-action="typedSkillAction" data-action-type="edit" data-typedskill="{{skill.key}}" data-tooltip="Rename this skill"></a>
-        <a class="fas fa-trash" data-action="typedSkillAction" data-action-type="delete" data-typedskill="{{skill.key}}" data-tooltip="Delete this skill"></a>
-        {{/if}}
-        <input type="number" name="{{skill.path}}.proficiency" value="{{skill.value}}" min="0"
-          aria-label="Value" {{disabled skill.isCalculatedValue}}>
-        <input type="checkbox" name="{{skill.path}}.failure" data-tooltip="{{localize 'DG.Tooltip.SkillFailCheckbox'}}"
-          aria-label="Failed" {{checked skill.failure}} {{disabled skill.cannotBeImprovedByFailure}}>
-      </div>
-      {{/each}}
-    </div>
-
-    <h3 class="form104-heading">{{localize "DG.Sheet.BlockHeaders.SpecialTraining"}}</h3>
-    {{#each trainings as |training|}}
-    <div class="form104-editor-row">
-      <span class="form104-editor-name">{{training.displayLabel}}</span>
-      <a class="fas fa-edit" data-action="specialTrainingAction" data-action-type="edit" data-id="{{training.id}}" data-tooltip="Edit this training"></a>
-      <a class="fas fa-trash" data-action="specialTrainingAction" data-action-type="delete" data-id="{{training.id}}" data-tooltip="Delete this training"></a>
-    </div>
-    {{else}}
-    <p>None yet.</p>
-    {{/each}}
+  <h3 class="form104-heading">{{localize "DG.Sheet.BlockHeaders.SpecialTraining"}}</h3>
+  {{#each trainings as |training|}}
+  <div class="form104-editor-row">
+    <span class="form104-editor-name">{{training.displayLabel}}</span>
+    <a class="fas fa-edit" data-action="specialTrainingAction" data-action-type="edit" data-id="{{training.id}}" data-tooltip="Edit this training"></a>
+    <a class="fas fa-trash" data-action="specialTrainingAction" data-action-type="delete" data-id="{{training.id}}" data-tooltip="Delete this training"></a>
   </div>
-
+  {{else}}
+  <p>None yet.</p>
+  {{/each}}
   <div class="form104-actions">
     <a class="action-pill" data-action="specialTrainingAction" data-action-type="create"><i class="fas fa-plus"></i> {{localize "DG.SpecialTraining.Dialog.CreateSpecialTraining"}}</a>
+  </div>
+
+  <h3 class="form104-heading">Custom Skills</h3>
+  {{#each customSkills as |skill|}}
+  <div class="form104-editor-row">
+    <span class="form104-editor-name">{{skill.displayLabel}}</span>
+    <a class="fas fa-edit" data-action="typedSkillAction" data-action-type="edit" data-typedskill="{{skill.key}}" data-tooltip="Rename this skill"></a>
+    <a class="fas fa-trash" data-action="typedSkillAction" data-action-type="delete" data-typedskill="{{skill.key}}" data-tooltip="Delete this skill"></a>
+  </div>
+  {{else}}
+  <p>None yet.</p>
+  {{/each}}
+  <div class="form104-actions">
     <a class="action-pill" data-action="typedSkillAction" data-action-type="create"><i class="fas fa-plus"></i> {{localize "DG.Skills.AddTypedOrCustomSkill"}}</a>
+  </div>
+
+  <h3 class="form104-heading">Other</h3>
+  <div class="form104-actions">
     <a class="action-pill" data-action="openStatsEdit">Distinguishing Features</a>
   </div>
 </div>

@@ -73,6 +73,23 @@
     min-height: 0;
     margin: 0;
     padding: 0;
+    align-items: stretch;
+  }
+
+  /* Centers each label. Delta Green nudges the active tab down, which is undone here. */
+  .window-content > .tabs [data-action="tab"],
+  .window-content > .tabs [data-action="tab"].active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: auto;
+    margin: 0;
+    padding: 0 4px;
+    line-height: 1;
+  }
+
+  .window-content > .tabs [data-action="tab"] > span {
+    line-height: 16px;
   }
 
   /* A box with its name on top, used for statistics, attributes and so on. */
@@ -351,11 +368,9 @@
 
   .form104-skill {
     display: flex;
-    position: relative;
     align-items: center;
-    gap: 8px;
     min-height: 27px; /* Exactly five rows fit at the default size. */
-    padding: 0 12px 0 36px;
+    padding-right: 8px;
     font-size: 13px;
   }
 
@@ -363,18 +378,66 @@
     background: var(--form104-accent-soft);
   }
 
+  /* The space left of the name. The dot is there but invisible until it is needed. */
+  .form104-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    align-self: stretch;
+    justify-content: center;
+    width: 34px;
+  }
+
+  .form104-mark i {
+    color: var(--form104-text-muted);
+    font-size: 7px;
+    opacity: 0;
+  }
+
+  .form104-mark:hover i {
+    opacity: 1;
+  }
+
+  .form104-mark .form104-failed {
+    color: var(--form104-danger);
+    opacity: 1;
+  }
+
   .form104-skill-name {
     flex: 1;
     min-width: 0;
+    padding: 4px 2px;
     overflow-wrap: anywhere;
   }
 
-  /* Sits in the space left of the name, so every name still lines up. */
-  .form104-failed {
-    position: absolute;
-    left: 13px;
-    color: var(--form104-danger);
-    font-size: 7px;
+  .form104-skill > .form104-skill-name:first-child {
+    margin-left: 34px; /* Special training has no dot. */
+  }
+
+  .form104-skill-value {
+    flex: none;
+    width: 40px;
+    height: 23px;
+    padding: 0 5px;
+    font-size: 13px;
+    line-height: 23px;
+    text-align: right;
+  }
+
+  /* A value looks like plain text until the pointer is over it. */
+  input.form104-skill-value {
+    --input-background-color: transparent;
+    --input-border-color: transparent;
+  }
+
+  .form104-untrained input.form104-skill-value {
+    --input-text-color: var(--form104-text-muted);
+  }
+
+  input.form104-skill-value:hover:enabled,
+  input.form104-skill-value:focus {
+    --input-background-color: var(--form104-field);
+    --input-border-color: var(--form104-accent);
   }
 
   /* Rows hidden by the search box, and headings with no rows left under them. */
@@ -466,8 +529,7 @@
   .form104-editor-body {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    height: 100%;
+    gap: 8px;
   }
 
   .form104-editor-body p {
@@ -476,27 +538,21 @@
     font-size: 12px;
   }
 
-  .form104-editor-list {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
+  .form104-editor-body .form104-heading {
+    text-align: left;
   }
 
-  .form104-editor-grid {
-    margin-bottom: 14px;
-    columns: 2;
-    column-gap: 20px;
+  .form104-editor-body .form104-actions + .form104-heading {
+    margin-top: 10px;
   }
 
   .form104-editor-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 32px;
+    gap: 10px;
+    min-height: 30px;
     padding: 2px 4px;
     border-bottom: 1px solid var(--form104-line);
-    break-inside: avoid;
     font-size: 13px;
   }
 
@@ -504,17 +560,5 @@
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-
-  .form104-editor-row input[type="number"] {
-    flex: none;
-    width: 52px;
-    height: 26px;
-    padding: 0 4px;
-    text-align: center;
-  }
-
-  .form104-editor-row input[type="checkbox"] {
-    flex: none;
   }
 }

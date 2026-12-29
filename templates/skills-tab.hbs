@@ -105,21 +105,21 @@
           <span class="form104-skills-title">Skill</span>
           <span>Value</span>
           {{#if canEdit}}
-          <a class="fas fa-pencil" data-action="form104EditSkills" data-tooltip="Edit skills and training" aria-label="Edit skills and training"></a>
+          <a class="fas fa-pencil" data-action="form104EditSkills" data-tooltip="Special training, custom skills and features" aria-label="Special training, custom skills and features"></a>
           {{/if}}
         </div>
 
         <div class="form104-skill-list">
           <div class="form104-skill-group">
             {{#each actor.system.sortedSkills as |skill|}}
-            <a class="form104-skill {{if_gt skill.proficiency 0 'rollable' 'not-rollable'}}"
-              data-action="roll" data-rolltype="skill" data-key="{{skill.key}}" data-tooltip="{{skill.tooltip}}">
-              {{#if skill.failure}}<i class="fas fa-circle form104-failed" aria-label="Failed this session"></i>{{/if}}
-              <span class="form104-skill-name">
-                {{~#if (eq skill.skillKind "typed")}}{{skill.displayLabel}}{{else}}{{localizeWithFallback (concat "DG.Skills." skill.key) skill.label}}{{/if~}}
-              </span>
-              <span class="{{skill.rollTargetDisplayClass}}">{{skill.proficiency}}</span>
-            </a>
+            {{!-- Three places to click: the dot, the name and the value. --}}
+            <div class="form104-skill {{#unless skill.proficiency}}form104-untrained{{/unless}}">
+              {{#if (eq skill.skillKind "typed")}}
+              {{> "modules/dg-form-104/templates/skill-row.hbs" skill=skill path=(concat "system.typedSkills." skill.key) label=skill.displayLabel}}
+              {{else}}
+              {{> "modules/dg-form-104/templates/skill-row.hbs" skill=skill path=(concat "system.skills." skill.key) label=(localizeWithFallback (concat "DG.Skills." skill.key) skill.label)}}
+              {{/if}}
+            </div>
             {{/each}}
           </div>
 
@@ -127,12 +127,13 @@
           <div class="form104-skill-group">
             <h4>{{localize "DG.Sheet.BlockHeaders.SpecialTraining"}}</h4>
             {{#each specialTrainingRows as |training|}}
-            <a class="form104-skill {{if_gt training.targetNumber 0 'rollable' 'not-rollable'}}"
-              data-action="roll" data-rolltype="special-training" data-key="{{training.key}}"
-              data-name="{{training.name}}" data-tooltip="{{training.tooltip}}">
-              <span class="form104-skill-name">{{training.name}} ({{training.attributeLabel}})</span>
-              <span class="{{training.rollTargetDisplayClass}}">{{training.targetNumber}}</span>
-            </a>
+            {{!-- The value belongs to the skill or statistic it uses, so it is not edited here. --}}
+            <div class="form104-skill">
+              <a class="form104-skill-name {{if_gt training.targetNumber 0 'rollable' 'not-rollable'}}"
+                data-action="roll" data-rolltype="special-training" data-key="{{training.key}}"
+                data-name="{{training.name}}" data-tooltip="{{training.tooltip}}">{{training.name}} ({{training.attributeLabel}})</a>
+              <span class="form104-skill-value {{training.rollTargetDisplayClass}}">{{training.targetNumber}}</span>
+            </div>
             {{/each}}
           </div>
           {{/if}}
