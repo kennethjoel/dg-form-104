@@ -1,0 +1,18 @@
+{{!-- The window behind the Rest button. Each row is a choice and the rule for it. --}}
+<div class="form104-editor-body form104-rest">
+  <a class="action-pill" data-action="form104Rest">Normal Rest</a>
+  <p>A full night's sleep regains 1D6 Willpower Points, ends exhaustion and clears any stimulants.</p>
+
+  {{!-- Stimulants only hold exhaustion off, so they do nothing for a rested Agent. --}}
+  <a class="action-pill {{#unless isExhausted}}form104-disabled{{/unless}}" data-action="form104Stimulants" data-formula="1d6"
+    data-message="DG.Physical.Chat.StimulantsRegularRollLabel">{{localize "DG.Physical.StimulantsRegular"}}</a>
+  <p>{{localize "DG.Physical.StimulantsRegularExplanation"}}</p>
+
+  <a class="action-pill {{#unless isExhausted}}form104-disabled{{/unless}}" data-action="form104Stimulants" data-formula="2d6"
+    data-message="DG.Physical.Chat.StimulantsHardRollLabel">{{localize "DG.Physical.StimulantsHard"}}</a>
+  <p>{{localize "DG.Physical.StimulantsHardExplanation"}}</p>
+
+  {{#unless isExhausted}}
+  <p class="form104-rest-note">{{actor.name}} is not exhausted, so stimulants would have no effect.</p>
+  {{/unless}}
+</div>

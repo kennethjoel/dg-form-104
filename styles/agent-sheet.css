@@ -1,20 +1,22 @@
 /*
-  Dark and light themes for the Delta Green Agent sheet.
+  Dark and light themes for the Form 104 Agent sheet.
 
-  Every rule sits inside ".deltagreen.agent-sheet", which matches only the Agent
-  sheet window. NPC, vehicle and item sheets are not affected.
+  Every rule sits inside ".deltagreen.form104". Only our own two windows have the
+  "form104" class (see scripts/agent-sheet.js), so Delta Green's sheets are not affected.
 
   Foundry loads module styles after system styles, so these rules win over Delta
   Green's without "!important".
 */
 
-.deltagreen.agent-sheet {
+.deltagreen.form104 {
   /* ---- Dark palette, the default. To change the look, start here. ---- */
 
   /* var(--a, b) means "use --a if it exists, otherwise b". Carolingian UI sets
      --color-highlights to your accent color. The green is used without it. */
   --form104-accent: var(--color-highlights, #7da63f);
   --form104-accent-soft: color-mix(in srgb, var(--form104-accent) 25%, transparent);
+  /* Behind every header. Change it here to recolor them all, active tab included. */
+  --form104-header: var(--form104-accent-soft);
   --form104-background: #0b0a13;
   --form104-field: #1d1b28;
   --form104-text: #eceaf2;
@@ -73,6 +75,7 @@
     box-shadow: none;
     background: transparent;
     color: var(--form104-text-muted);
+    text-transform: uppercase;
   }
 
   .window-content .tabs [data-action="tab"]:hover {
@@ -80,7 +83,7 @@
   }
 
   .window-content .tabs [data-action="tab"].active {
-    background: var(--form104-accent-soft);
+    background: var(--form104-header);
     box-shadow: inset 0 -2px var(--form104-accent);
     color: var(--form104-text);
   }
@@ -96,58 +99,32 @@
     justify-content: flex-start;
     border-bottom: 2px solid var(--form104-accent);
     border-radius: 0;
-    background: none;
+    background: var(--form104-header);
     color: var(--form104-text);
     font-weight: 600;
     text-align: left;
+    text-transform: uppercase;
   }
 
-  .horizontal-bar-section-divider.skills-header .skills-header-title {
-    justify-self: start;
+  /* Column names above a list, such as Name and Damage. The Add button is not a header. */
+  .items-list .item-header {
+    text-transform: uppercase;
+  }
+
+  .items-list .item-header .action-pill {
+    text-transform: none;
   }
 
   .tab.effects .effect-header .effect-label {
     text-align: left;
   }
 
-  /* ---- Left column ---- */
-
-  .flex-mid-border,
-  .resource-outer-grid-1col {
-    border: 1px solid var(--form104-line);
-    border-radius: 3px;
-  }
-
-  .max-resource-value,
-  .exhausted-section input[type="number"],
   .wounds {
     border-color: var(--form104-line);
   }
 
-  .left-bar-section-divider {
-    border-top-color: var(--form104-line);
-  }
-
-  .adapted-label,
-  .exhausted-section input[type="number"]:not(.is-inactive) {
+  .adapted-label {
     color: var(--form104-danger);
-  }
-
-  /* ---- Skills ---- */
-
-  .agent-skills-columns {
-    column-gap: 16px;
-  }
-
-  /* One line under each skill instead of a box around it. */
-  .skill-row {
-    border: none;
-    border-bottom: 1px solid var(--form104-line);
-    border-radius: 0;
-  }
-
-  .skill-row:hover {
-    background: var(--form104-accent-soft);
   }
 
   /* ---- Text, lists and buttons ---- */
@@ -175,8 +152,7 @@
     font-weight: 500;
   }
 
-  .action-pill:hover,
-  &.custom-skills-edit-mode .custom-skills-edit-toggle {
+  .action-pill:hover {
     border-color: var(--form104-accent);
     background: var(--form104-accent-soft);
   }

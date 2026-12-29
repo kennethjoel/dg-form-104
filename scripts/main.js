@@ -1,4 +1,4 @@
-// Adds a light/dark button to the title bar of the Agent sheet.
+// Adds a light/dark button to the title bar of the Form 104 Agent sheet.
 //
 // This file only decides which theme is on. The colors for each theme are in
 // styles/agent-sheet.css.
@@ -18,11 +18,12 @@ Hooks.once("init", () => {
   });
 });
 
-// Foundry names render hooks after the window's class. Delta Green's Agent sheet
-// class is DGAgentSheet. This runs when a sheet opens and each time it updates. It
-// runs for our rearranged sheet too, because that one is built on DGAgentSheet.
-Hooks.on("renderDGAgentSheet", addTheme);
+// Foundry names render hooks after the window's class. These are our own classes,
+// from scripts/agent-sheet.js, so Delta Green's original sheet is left alone. They run
+// when a window opens and each time it updates.
+Hooks.on("renderForm104AgentSheet", addTheme);
 Hooks.on("renderForm104SkillEditor", addTheme); // The skill editing window.
+Hooks.on("renderForm104RestWindow", addTheme); // The rest window.
 
 function addTheme(sheet) {
   addToggleButton(sheet);

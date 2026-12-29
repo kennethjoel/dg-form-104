@@ -1,7 +1,7 @@
 # DG Form 104
 
-A Foundry VTT module for the Delta Green system. It rearranges the
-Agent sheet and gives it dark and light themes that match [Carolingian UI](https://github.com/crlngn/crlngn-ui).
+A Foundry VTT module for the Delta Green system. It adds a
+rearranged Agent sheet with dark and light themes that match [Carolingian UI](https://github.com/crlngn/crlngn-ui).
 The sun or moon icon in the sheet's title bar switches between them.
 Carolingian UI is optional. When it is active, the sheet uses its accent color and font.
 
@@ -9,10 +9,10 @@ Carolingian UI is optional. When it is active, the sheet uses its accent color a
 | --- | --- |
 | `module.json` | The manifest. Tells Foundry the module's id, compatibility and which files to load. |
 | `styles/agent-sheet.css` | The look. Both sets of colors are at the top. |
-| `styles/layout.css` | Where things sit on the rearranged sheet and in the training window. |
+| `styles/layout.css` | Where things sit on the rearranged sheet and in the training and rest windows. |
 | `scripts/main.js` | The title bar icon, and remembering which theme each player chose. |
-| `scripts/agent-sheet.js` | The rearranged sheet, the skill list and search, and the training window. |
-| `templates/` | The HTML that the sheet and the training window are filled in from. |
+| `scripts/agent-sheet.js` | The rearranged sheet, the skill list and search, and the training and rest windows. |
+| `templates/` | The HTML that the sheet and its windows are filled in from. |
 
 ## Install for development (Windows)
 
@@ -39,7 +39,8 @@ The folder must be named `dg-form-104`, the same as the `id` in `module.json`.
 
 The rearranged sheet is the default for Agents. To use Delta Green's own for one Agent,
 open the three-dot menu in the sheet's title bar, choose the sheet configuration and
-pick the Delta Green sheet. The themes work on both.
+pick the Delta Green sheet. It looks exactly as it does without this module. To come back,
+pick **Form 104 Agent Sheet** in the same place.
 
 ## Scope
 
