@@ -1,15 +1,19 @@
 // The rearranged Agent sheet, and its windows for editing skills and Bonds and for resting.
 //
-// Both build on Delta Green's own sheet. Rolling, resting, improving skills and
-// saving are still Delta Green's code. This file only changes which HTML is shown
-// and adds the search boxes and the small windows.
+// They build on Delta Green's own sheet. Rolling, resting, improving skills and
+// saving are still Delta Green's code. This file changes which HTML is shown and adds
+// the search boxes and the small windows. The one rule it applies itself is projecting
+// Sanity loss onto a Bond (Form104ProjectWindow), which Delta Green does not offer.
 
 // Delta Green does not offer its sheet class to modules, so it is imported by file
 // path. If a Delta Green update moves one of these files, only this script stops working:
 // Agents fall back to Delta Green's original sheet.
 import DGAgentSheet from "../../../systems/deltagreen/module/sheets/agent-sheet.js";
 import { applyStimulantEffect } from "../../../systems/deltagreen/module/active-effect/runtime/stimulant-effect.js";
-import createAgentResourceChatMessage from "../../../systems/deltagreen/module/chat/resource-chat.js";
+import createAgentResourceChatMessage, {
+  buildWillpowerChangeSpan,
+} from "../../../systems/deltagreen/module/chat/resource-chat.js";
+import { createDGRollChatMessage } from "../../../systems/deltagreen/module/chat/dg-chat-card.js";
 
 const TEMPLATES = "modules/dg-form-104/templates";
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -30,6 +34,7 @@ class Form104AgentSheet extends DGAgentSheet {
     actions: {
       form104EditSkills: Form104AgentSheet.openSkillEditor,
       form104EditBonds: Form104AgentSheet.openBondEditor,
+      form104OpenProject: Form104AgentSheet.openProjectWindow,
       form104OpenRest: Form104AgentSheet.openRestWindow,
       form104ToggleFailed: Form104AgentSheet.toggleFailed,
     },
@@ -108,6 +113,12 @@ class Form104AgentSheet extends DGAgentSheet {
       ".form104-damaged-header",
       "<strong>Damaged Bonds</strong><br>A red dot means this Bond was damaged since the last " +
         "Home scene. Click the space beside a Bond to add or remove its dot.",
+    );
+
+    this.addTooltip(
+      ".form104-project",
+      "<strong>Project Sanity Loss</strong><br>Use right after losing Sanity. " +
+        "Spend 1D4 Willpower Points to reduce the loss and damage a Bond instead.",
     );
 
     for (const input of this.element.querySelectorAll(".form104-search input")) this.setUpSearch(input);
@@ -202,6 +213,11 @@ class Form104AgentSheet extends DGAgentSheet {
     this.bondEditor.render({ force: true });
   }
 
+  static openProjectWindow() {
+    this.projectWindow ??= new Form104ProjectWindow({ document: this.actor });
+    this.projectWindow.render({ force: true });
+  }
+
   static openRestWindow() {
     this.restWindow ??= new Form104RestWindow({ document: this.actor });
     this.restWindow.render({ force: true });
@@ -268,6 +284,86 @@ class Form104BondEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
     context.bonds = this.document.itemTypes.bond;
     context.hasDamagedBond = context.bonds.some((bond) => bond.system.hasBeenDamagedSinceLastHomeScene);
     return context;
+  }
+}
+
+// The window behind the dice on the Bonds tab: projects Sanity loss onto a Bond.
+class Form104ProjectWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 400, height: "auto" },
+    sheetConfig: false,
+    // Foundry calls the handler when the button is pressed, after the browser has checked
+    // that the fields are filled in. Without it, Foundry would save the fields to the Agent.
+    form: { handler: Form104ProjectWindow.project, submitOnChange: false, closeOnSubmit: false },
+  };
+
+  static PARTS = {
+    project: { template: `${TEMPLATES}/project-window.hbs` },
+  };
+
+  get title() {
+    return `Project Sanity Loss: ${this.document.name}`;
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const actor = this.document;
+    context.actor = actor;
+    context.bonds = actor.itemTypes.bond.filter((bond) => bond.system.score > 0);
+    context.willpower = Number(actor.system.wp.value) || 0;
+
+    // The window redraws when the Agent changes. Keep what was already filled in.
+    context.bondId = this.element?.querySelector("[name=bondId]")?.value;
+    context.sanityLost = this.element?.querySelector("[name=sanityLost]")?.value;
+    return context;
+  }
+
+  // The rule, from the Agent's Handbook: spend 1D4 WP. If at least 1 WP is left, reduce the
+  // Sanity loss by the roll, but not below 0, and reduce the Bond by the full roll.
+  static async project(event, form, formData) {
+    const actor = this.document;
+    const bond = actor.items.get(formData.object.bondId);
+    const sanityLost = Math.floor(Number(formData.object.sanityLost));
+    const willpower = Number(actor.system.wp.value) || 0;
+    if (!bond || !(sanityLost > 0) || willpower <= 0) return;
+    await this.close(); // First, so that a double click cannot project twice.
+
+    const roll = await new Roll("1d4").evaluate();
+    const willpowerLeft = Math.max(0, willpower - roll.total);
+    const isProjected = willpowerLeft > 0;
+    const changes = { "system.wp.value": willpowerLeft };
+    let result = "Too little Willpower is left, so the Sanity loss and the Bond stay the same.";
+
+    if (isProjected) {
+      const { value: sanity, max: maxSanity } = actor.system.sanity;
+      const regained = Math.min(roll.total, sanityLost);
+      changes["system.sanity.value"] = Math.min(sanity + regained, maxSanity);
+      result = `Sanity loss reduced by <b>${regained}</b>.<br>Bond reduced by <b>${roll.total}</b>.`;
+    }
+
+    await actor.update(changes);
+    if (isProjected) {
+      await bond.update({
+        "system.score": Math.max(0, bond.system.score - roll.total),
+        "system.hasBeenDamagedSinceLastHomeScene": true,
+      });
+    }
+
+    const spent = buildWillpowerChangeSpan({
+      amount: willpower - willpowerLeft,
+      current: willpowerLeft,
+      max: actor.system.wp.max,
+    });
+    // escapeHTML shows a name as plain text, even if it contains HTML.
+    const name = foundry.utils.escapeHTML(bond.name);
+    await createDGRollChatMessage({
+      actor,
+      token: actor.sheet.token,
+      roll,
+      rollLabel: `<b>${isProjected ? "Projected" : "Failed to project"} onto ${name}.</b><br>Spent ${spent}.<br>${result}`,
+      content: "",
+    });
   }
 }
 

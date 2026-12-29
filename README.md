@@ -45,7 +45,8 @@ pick **Form 104 Agent Sheet** in the same place.
 ## Scope
 
 - Agent sheet only. NPC, vehicle and item sheets and dialogs keep their usual look.
-- Rolls, rules and saved character data are still Delta Green's. The module only shows them differently.
+- Rolls, rules and saved character data are still Delta Green's. The module only shows them differently,
+  with one exception: it can project Sanity loss onto a Bond, a rule that Delta Green's system does not include.
 - The sheet builds on Delta Green's own sheet code (tested against version 2.0.1), so check it
   after each Delta Green update.
 - No build step.

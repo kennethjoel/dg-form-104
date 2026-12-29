@@ -45,5 +45,8 @@
       <input type="text" id="{{actor.uuid}}.search-bonds" placeholder="Search Bonds" autocomplete="off">
       <i class="fas fa-search"></i>
     </label>
+    {{#if canEdit}}
+    <a class="form104-improve form104-project fas fa-dice" data-action="form104OpenProject" aria-label="Project Sanity Loss"></a>
+    {{/if}}
   </div>
 </div>

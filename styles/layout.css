@@ -645,7 +645,7 @@
   }
 }
 
-/* ---- The edit and rest windows ---- */
+/* ---- The small windows ---- */
 
 .deltagreen.agent-sheet.form104-editor {
   /* Undo the two columns that Delta Green gives every Agent sheet. */
@@ -689,6 +689,29 @@
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  .form104-editor-row select,
+  .form104-editor-row input {
+    width: 180px;
+    height: 28px;
+    margin: 0;
+  }
+
+  .form104-editor-row select {
+    border: 1px solid var(--form104-line);
+    border-radius: var(--form104-radius);
+    background: var(--form104-field);
+    color: var(--form104-text);
+  }
+
+  .form104-editor-body button {
+    width: auto;
+    height: auto;
+    min-height: 0;
+    border-radius: var(--form104-radius);
+    color: var(--form104-text);
+    font-family: inherit;
   }
 
   /* The choices on the left and their rules on the right. */

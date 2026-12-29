@@ -1,0 +1,34 @@
+{{!-- The window behind the dice on the Bonds tab. Pressing the button runs "project" in
+     scripts/agent-sheet.js, which reads the two fields by their names. --}}
+<div class="form104-editor-body">
+  {{#if bonds.length}}
+  <p>Subtract the Sanity loss from your Agent first. Projecting then costs 1D4 Willpower Points. If at least 1 is left, the roll reduces the Sanity loss and lowers the Bond by the same amount.</p>
+
+  <label class="form104-editor-row">
+    <span class="form104-editor-name">Bond</span>
+    <select name="bondId" required>
+      {{#each bonds as |bond|}}
+      <option value="{{bond.id}}" {{#if (eq bond.id @root.bondId)}}selected{{/if}}>{{bond.name}} ({{bond.system.score}})</option>
+      {{/each}}
+    </select>
+  </label>
+  <label class="form104-editor-row">
+    <span class="form104-editor-name">Sanity just lost</span>
+    <input type="number" name="sanityLost" value="{{sanityLost}}" min="1" step="1" required>
+  </label>
+  <div class="form104-editor-row">
+    <span class="form104-editor-name">Willpower Points now</span>
+    <span>{{willpower}}</span>
+  </div>
+
+  {{#if (eq willpower 0)}}
+  <p>{{actor.name}} has no Willpower Points left to spend.</p>
+  {{else}}
+  <div class="form104-actions">
+    <button type="submit" class="action-pill"><i class="fas fa-dice"></i> Roll 1D4 and Project</button>
+  </div>
+  {{/if}}
+  {{else}}
+  <p>{{actor.name}} has no Bond above 0 to project onto.</p>
+  {{/if}}
+</div>
