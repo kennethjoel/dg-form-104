@@ -106,7 +106,7 @@
         </div>
 
         {{!-- Only shows on the Combat tab. --}}
-        <label class="form104-box form104-wounds">
+        <label class="form104-box form104-wounds" data-tooltip="{{tooltips.wounds}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
           <span class="form104-box-label">{{localize "DG.Physical.Wounds"}}</span>
           <textarea name="system.physical.wounds">{{actor.system.physical.wounds}}</textarea>
         </label>

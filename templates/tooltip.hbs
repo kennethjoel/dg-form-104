@@ -3,8 +3,10 @@
      box on the sheet, so nothing in here can be clicked. --}}
 <h4>{{name}} <span>{{value}}</span></h4>
 
+{{#if description}}
 <h5>{{#if aboutTitle}}{{aboutTitle}}{{else}}What it is{{/if}}</h5>
 <p>{{description}}</p>
+{{/if}}
 
 {{#if lines.length}}
 <h5>{{linesTitle}}</h5>
@@ -50,6 +52,14 @@
   <span>{{click.effect}}</span>
 </div>
 {{/if}}
+
+{{!-- More rolls, for a weapon. --}}
+{{#each moreRolls as |more|}}
+<div class="form104-tooltip-bar form104-tooltip-roll">
+  <span><i class="fas fa-dice"></i> {{more.text}}</span>
+  <span>{{more.chance}}</span>
+</div>
+{{/each}}
 
 {{#if page}}
 <div class="form104-tooltip-bar form104-tooltip-page">

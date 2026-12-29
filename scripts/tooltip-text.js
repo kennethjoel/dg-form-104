@@ -351,3 +351,94 @@ export const EQUIPMENT_TAB_TEXT = {
     ],
   },
 };
+
+// A weapon's own tooltip has no text here. It is made from the weapon by prepareWeaponTooltip
+// in scripts/agent-sheet.js.
+export const COMBAT_TAB_TEXT = {
+  weaponSkill: {
+    name: "Skill",
+    description: "Aim. The chance to hit with the weapon.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Comes from", how: "the skill the weapon uses, plus any modifiers" },
+      { what: "Attack", how: "click the weapon's picture" },
+    ],
+    book: STARTER_BOOK,
+    page: 33,
+  },
+  damage: {
+    name: "Damage",
+    description: "Harm. The dice to roll for how many HP a hit takes.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Roll it", how: "click the dice in this column" },
+      { what: "Melee and unarmed", how: "any bonus or penalty from STR is already included" },
+      { what: "Armor", how: "lowers the damage by its rating" },
+    ],
+    book: STARTER_BOOK,
+    page: 34,
+  },
+  lethality: {
+    name: "Lethality",
+    description: "Overkill. The chance that a hit takes the target straight to 0 HP.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Roll it", how: "click the percentage in this column" },
+      { what: "Success", how: "0 HP, and armor does not help" },
+      { what: "Failure", how: "add the two dice of the roll together as damage, counting 0 as 10" },
+      { what: "Cover", how: "makes the roll fail" },
+    ],
+    book: STARTER_BOOK,
+    page: 35,
+  },
+  armorPiercing: {
+    name: "Armor Piercing",
+    description: "Punch. How well the weapon gets through armor.",
+    linesTitle: WORKS,
+    lines: [{ what: "Against armor", how: "lowers the armor's rating by this much for the attack" }],
+    book: STARTER_BOOK,
+    page: 35,
+  },
+  ammo: {
+    name: "Ammo",
+    description: "What is left to fire. Type a number or a note, such as 2x15.",
+    linesTitle: WORKS,
+    lines: [{ what: "After an attack", how: "lower it yourself. Rolling does not change it" }],
+  },
+  rating: {
+    name: "Armor Rating",
+    description: "Protection. How much damage the armor takes off each hit.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Counts", how: "only while the armor is equipped" },
+      { what: "Does not stop", how: "a called shot or a successful Lethality roll" },
+    ],
+    book: STARTER_BOOK,
+    page: 35,
+  },
+  wounds: {
+    name: "Wounds",
+    description: "Injuries worth remembering. Write what happened to your Agent and where.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "At 2 HP or less", how: "a failed CON roll means lasting harm to a statistic" },
+      { what: "After First Aid", how: "only Medicine, Surgery or long rest can heal more" },
+    ],
+    book: STARTER_BOOK,
+    page: 35,
+  },
+  firstAid: {
+    name: "First Aid",
+    aboutTitle: DOES,
+    description: "Patches up a fresh injury. Anyone with the skill can give it.",
+    linesTitle: WORKS,
+    lines: [
+      { what: "Success", how: "restores 1D4 HP" },
+      { what: "One attempt", how: "whether it works or not, until your Agent takes new damage" },
+    ],
+    // Shown only after an attempt.
+    note: "Already attempted. After a new injury, clear the checkbox to allow another.",
+    book: STARTER_BOOK,
+    page: 35,
+  },
+};

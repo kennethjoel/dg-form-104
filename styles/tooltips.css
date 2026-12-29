@@ -47,7 +47,8 @@
   }
 
   /* More space between the line and what follows it than between the other parts. */
-  h4 + h5 {
+  h4 + h5,
+  h4 + table {
     margin-top: 14px;
   }
 

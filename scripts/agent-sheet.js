@@ -23,6 +23,7 @@ import { DISORDER_OPTIONS, getDisorderLabel } from "../../../systems/deltagreen/
 import {
   ATTRIBUTE_TEXT,
   BONDS_TAB_TEXT,
+  COMBAT_TAB_TEXT,
   EQUIPMENT_TAB_TEXT,
   PERSONAL_TAB_TEXT,
   SKILLS_TAB_TEXT,
@@ -306,7 +307,38 @@ class Form104AgentSheet extends DGAgentSheet {
         ? { text: ritualRoll, chance: "???" }
         : this.describeRoll(ritualRoll, { rolltype: "skill", key: "ritual" }, sanity.ritual),
     });
+
+    for (const key of ["weaponSkill", "damage", "lethality", "armorPiercing", "ammo"]) {
+      await add(key, COMBAT_TAB_TEXT[key]);
+    }
+    await add("rating", COMBAT_TAB_TEXT.rating, { rows: [{ name: "Equipped now", value: protection || 0 }] });
+    await add("wounds", COMBAT_TAB_TEXT.wounds);
+    const wasTreated = this.actor.system.physical.firstAidAttempted;
+    await add("firstAid", COMBAT_TAB_TEXT.firstAid, {
+      click: wasTreated ? null : { text: "Click to choose who helps" },
+      ...(!wasTreated && { note: "" }),
+    });
+    for (const weapon of context.weapons) await add(weapon.item.id, this.describeWeapon(weapon));
     return tooltips;
+  }
+
+  // What a weapon's tooltip shows. "weapon" comes from prepareWeapon.
+  describeWeapon({ item, skillName, baseChance, chance, damage, lethality, armorPiercing }) {
+    const { range, killRadius, skillModifier } = item.system;
+    const signed = (number) => `${number > 0 ? "+" : "\u2212"}${Math.abs(number)}%`;
+    const rows = [{ name: skillName, value: `${baseChance ?? 0}%` }];
+    if (skillModifier) rows.push({ name: "Weapon's modifier", value: signed(skillModifier) });
+    for (const { name, modifier } of collectRollTargetContributions(this.actor, "system.rollTarget.allSkills")) {
+      rows.push({ name, value: signed(modifier) });
+    }
+    if (range) rows.push({ name: "Range", value: range });
+    if (armorPiercing) rows.push({ name: "Armor Piercing", value: armorPiercing });
+    if (lethality && killRadius && killRadius !== "N/A") rows.push({ name: "Kill radius", value: killRadius });
+
+    const moreRolls = [];
+    if (damage) moreRolls.push({ text: "Click dice for damage", chance: damage });
+    if (lethality) moreRolls.push({ text: "Click % for lethality", chance: `${lethality}%` });
+    return { name: item.name, rows, roll: { text: "Click picture to attack", chance: `${chance ?? 0}%` }, moreRolls };
   }
 
   // The green bar of a tooltip, and the active effects that change the roll. The roll is set up
@@ -331,12 +363,22 @@ class Form104AgentSheet extends DGAgentSheet {
     const hasDamage = !["", "0"].includes(String(damage ?? "").trim());
     return {
       item,
+      skillName: this.getWeaponSkillName(skill),
+      baseChance: roll.target, // Before any modifiers.
       chance: roll.effectiveTarget,
       // Melee weapons include the bonus or penalty from Strength.
       damage: hasDamage ? appendMeleeDamageBonus(damage, this.actor, skill).toUpperCase() : "",
       lethality: lethality > 0 ? lethality : null,
       armorPiercing: armorPiercing > 0 ? armorPiercing : null,
     };
+  }
+
+  // A weapon can use a skill, DEX, or a chance of its own ("custom").
+  getWeaponSkillName(skill) {
+    if (skill === "custom") return "Custom chance";
+    const key = skill === "dex" ? "DG.Attributes.dex" : `DG.Skills.${skill}`;
+    const name = game.i18n.localize(key);
+    return name === key ? "Skill" : name; // No translation, such as when no skill is chosen.
   }
 
   // Puts the tabs in our order. Names one differently from the original sheet, because only
@@ -369,6 +411,10 @@ class Form104AgentSheet extends DGAgentSheet {
 
     this.addTooltip(".form104-damaged-header", this.tooltips.damagedBonds);
     this.addTooltip(".form104-project", this.tooltips.project);
+    // A weapon's name is only in its tooltip, because the list shows a picture instead.
+    for (const { id } of this.actor.itemTypes.weapon) {
+      this.addTooltip(`.form104-weapon-row[data-item-id="${id}"]`, this.tooltips[id]);
+    }
 
     for (const input of this.element.querySelectorAll(".form104-search input")) this.setUpSearch(input);
     for (const input of this.element.querySelectorAll(".form104-bond-score")) {
