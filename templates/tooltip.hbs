@@ -1,0 +1,69 @@
+{{!-- A formatted tooltip. The wording comes from scripts/tooltip-text.js and the numbers from
+     prepareTooltips in scripts/agent-sheet.js. A tooltip closes when the mouse leaves its
+     box on the sheet, so nothing in here can be clicked. --}}
+<h4>{{name}} <span>{{value}}</span></h4>
+
+{{#if description}}
+<h5>{{#if aboutTitle}}{{aboutTitle}}{{else}}What it is{{/if}}</h5>
+<p>{{description}}</p>
+{{/if}}
+
+{{#if lines.length}}
+<h5>{{linesTitle}}</h5>
+<ul>
+  {{#each lines as |line|}}
+  <li><strong>{{line.what}}</strong>: {{line.how}}</li>
+  {{/each}}
+</ul>
+{{/if}}
+
+{{#if feature}}
+<h5>Distinguishing feature</h5>
+<p class="form104-tooltip-quote">{{feature}}</p>
+{{/if}}
+
+{{#if note}}<p class="form104-tooltip-note">{{note}}</p>{{/if}}
+
+{{#if rows.length}}
+<table>
+  {{#each rows as |row|}}<tr><td>{{row.name}}</td><td>{{row.value}}</td></tr>{{/each}}
+</table>
+{{/if}}
+
+{{!-- Bars always fill the width of the tooltip. A second class picks the color. --}}
+{{#if cannotRoll}}
+<p class="form104-tooltip-note">A statistic at 0 cannot be rolled.</p>
+{{else if roll}}
+<div class="form104-tooltip-bar form104-tooltip-roll">
+  <span><i class="fas fa-dice"></i> {{roll.text}}</span>
+  <span>{{roll.chance}}</span>
+</div>
+{{#if roll.rows.length}}
+<table>
+  {{#each roll.rows as |row|}}<tr><td>{{row.name}}</td><td>{{row.value}}</td></tr>{{/each}}
+</table>
+{{/if}}
+{{/if}}
+
+{{!-- What a click does, other than rolling. --}}
+{{#if click}}
+<div class="form104-tooltip-bar form104-tooltip-click">
+  <span><i class="fas fa-computer-mouse"></i> {{click.text}}</span>
+  <span>{{click.effect}}</span>
+</div>
+{{/if}}
+
+{{!-- More rolls, for a weapon. --}}
+{{#each moreRolls as |more|}}
+<div class="form104-tooltip-bar form104-tooltip-roll">
+  <span><i class="fas fa-dice"></i> {{more.text}}</span>
+  <span>{{more.chance}}</span>
+</div>
+{{/each}}
+
+{{#if page}}
+<div class="form104-tooltip-bar form104-tooltip-page">
+  <span><i class="fas fa-book"></i> {{book}}</span>
+  <span>p. {{page}}</span>
+</div>
+{{/if}}

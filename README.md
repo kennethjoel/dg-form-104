@@ -12,6 +12,8 @@ Carolingian UI is optional. When it is active, the sheet uses its font.
 | `styles/layout.css` | Where things sit on the rearranged sheet and in its small windows. |
 | `scripts/main.js` | The title bar icon, and remembering which theme each player chose. |
 | `scripts/agent-sheet.js` | The rearranged sheet, its lists, such as skills, Bonds and gear, and the small windows. |
+| `scripts/tooltip-text.js` | The wording of the formatted tooltips. Edit the text here. |
+| `styles/tooltips.css` | The look of our formatted tooltips. |
 | `templates/` | The HTML that the sheet and its windows are filled in from. |
 
 ## Install for development (Windows)

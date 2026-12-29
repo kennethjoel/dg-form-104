@@ -13,8 +13,10 @@
   </div>
 
   {{#unless actor.limited}}
-  <div class="form104-box form104-breaking-point">
-    <label class="form104-box-label" data-tooltip="{{localize 'DG.Mental.Tooltip.BreakingPoint'}}">Breaking Point</label>
+  {{!-- Formatted like the tooltips on the statistics. See tooltip.hbs. --}}
+  <div class="form104-box form104-breaking-point" data-tooltip="{{tooltips.breakingPoint}}"
+    data-tooltip-class="form104-tooltip" data-tooltip-direction="LEFT">
+    <label class="form104-box-label">Breaking Point</label>
     <div class="form104-box-value">
       {{#if hideBreakingPoint}}
       <span>???</span>
@@ -22,7 +24,7 @@
       <input type="text" class="centered" name="system.sanity.currentBreakingPoint"
         value="{{actor.system.sanity.currentBreakingPoint}}" data-dtype="Number" aria-label="Breaking Point">
       {{#if canEdit}}
-      <a class="fas fa-rotate" data-action="resetBreakingPoint" data-tooltip="{{localize 'DG.Mental.Reset'}}"></a>
+      <a class="fas fa-rotate" data-action="resetBreakingPoint" aria-label="Set a new Breaking Point"></a>
       {{/if}}
       {{/if}}
     </div>

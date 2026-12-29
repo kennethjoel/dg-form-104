@@ -8,23 +8,23 @@
     <div class="form104-box form104-skills">
       <div class="form104-box-label form104-weapon-row">
         <span>Wpn</span>
-        <span>Skill</span>
-        <span data-tooltip-text="{{localize 'DG.Roll.Damage'}}">Dmg</span>
-        <span data-tooltip-text="{{localize 'DG.ItemWindow.Weapons.Lethality'}}">Lth</span>
-        <span data-tooltip-text="{{localize 'DG.Gear.ArmorPiercing'}}">AP</span>
-        <span>Ammo</span>
+        <span data-tooltip="{{tooltips.weaponSkill}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">Skill</span>
+        <span data-tooltip="{{tooltips.damage}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">Dmg</span>
+        <span data-tooltip="{{tooltips.lethality}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">Lth</span>
+        <span data-tooltip="{{tooltips.armorPiercing}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">AP</span>
+        <span data-tooltip="{{tooltips.ammo}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">Ammo</span>
       </div>
       {{!-- Delta Green's code looks for "li.item" to let an item be dragged to another Agent. --}}
       <ol class="form104-item-list form104-weapon-list">
         {{#each weapons as |weapon|}}
-        <li class="item form104-weapon-row" data-item-id="{{weapon.item.id}}">
+        {{!-- The tooltip is added in scripts/agent-sheet.js. --}}
+        <li class="item form104-weapon-row" data-item-id="{{weapon.item.id}}"
+          data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
           {{!-- The picture stands in for the name, so the name is also there for screen readers. --}}
-          <a class="rollable" data-action="roll" data-rolltype="weapon" data-key="{{weapon.item.system.skill}}" data-iid="{{weapon.item.id}}"
-            data-tooltip-text="{{weapon.item.name}}"><img src="{{weapon.item.img}}" alt="{{weapon.item.name}}"></a>
+          <a class="rollable" data-action="roll" data-rolltype="weapon" data-key="{{weapon.item.system.skill}}" data-iid="{{weapon.item.id}}"><img src="{{weapon.item.img}}" alt="{{weapon.item.name}}"></a>
           <span class="form104-muted">{{#if weapon.chance}}{{weapon.chance}}%{{/if}}</span>
           {{#if weapon.damage}}
-          <a class="rollable" data-action="roll" data-rolltype="damage" data-iid="{{weapon.item.id}}"
-            data-tooltip-text="{{localize 'DG.Roll.Damage'}}: {{weapon.damage}}">{{weapon.damage}}</a>
+          <a class="rollable" data-action="roll" data-rolltype="damage" data-iid="{{weapon.item.id}}">{{weapon.damage}}</a>
           {{else}}<span></span>{{/if}}
           {{#if weapon.lethality}}
           <a class="rollable" data-action="roll" data-rolltype="lethality" data-iid="{{weapon.item.id}}">{{weapon.lethality}}%</a>
@@ -47,8 +47,8 @@
     <div class="form104-box form104-skills">
       <div class="form104-box-label form104-armor-row">
         <span class="form104-armor-title">Armor</span>
-        <span>{{localize "DG.Gear.Equipped"}}</span>
-        <span>Rating</span>
+        <span data-tooltip="{{tooltips.equipped}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="LEFT">{{localize "DG.Gear.Equipped"}}</span>
+        <span data-tooltip="{{tooltips.rating}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="LEFT">Rating</span>
       </div>
       <ol class="form104-item-list form104-armor-list">
         {{#each actor.armor as |armor|}}
@@ -67,7 +67,8 @@
   </section>
 
   {{!-- The box is checked after an attempt. Clearing it allows a new one. --}}
-  <div class="form104-button form104-split-button form104-first-aid" data-tooltip="{{localize 'DG.Tooltip.FirstAidAttempted'}}">
+  <div class="form104-button form104-split-button form104-first-aid" data-tooltip="{{tooltips.firstAid}}"
+    data-tooltip-class="form104-tooltip" data-tooltip-direction="UP">
     <a class="{{#if actor.system.physical.firstAidAttempted}}form104-disabled{{/if}}"
       {{#if canEdit}}{{#unless actor.system.physical.firstAidAttempted}}data-action="form104OpenFirstAid"{{/unless}}{{/if}}><i class="fas fa-kit-medical"></i> Apply First Aid</a>
     <span><input type="checkbox" name="system.physical.firstAidAttempted" {{checked actor.system.physical.firstAidAttempted}} aria-label="First Aid was attempted"></span>

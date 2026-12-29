@@ -8,7 +8,10 @@
   Green's without "!important".
 */
 
-.deltagreen.form104 {
+/* ".form104-tooltip" is here so that our tooltips, which Foundry draws outside the sheet, get
+   the same colors. The rest of their look is in styles/tooltips.css. */
+.deltagreen.form104,
+.form104-tooltip {
   /* ---- Dark palette, the default. To change the look, start here. ---- */
 
   --form104-accent: #79a33e;
@@ -25,9 +28,11 @@
   --form104-line: rgba(255, 255, 255, 0.16);
   --form104-danger: #ff8a8a;
 
-  /* ---- Light palette. scripts/main.js adds "theme-light" to the sheet. ---- */
+  /* ---- Light palette. scripts/main.js adds "theme-light" to the sheet and
+     "form104-light" to our tooltips. ---- */
 
-  &.theme-light {
+  &.theme-light,
+  &.form104-light {
     --form104-background: #e2e8e9;
     --form104-field: #cbd0d1;
     --form104-text: #1b1820;

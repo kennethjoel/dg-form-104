@@ -17,7 +17,18 @@ import createAgentResourceChatMessage, {
 import { createDGRollChatMessage } from "../../../systems/deltagreen/module/chat/dg-chat-card.js";
 import { createDGRollFromDataset } from "../../../systems/deltagreen/module/roll/roll.js";
 import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/melee-damage.js";
+import DG from "../../../systems/deltagreen/module/config/index.js";
+import { collectRollTargetContributions } from "../../../systems/deltagreen/module/utils/roll-target-tooltip.js";
 import { DISORDER_OPTIONS, getDisorderLabel } from "../../../systems/deltagreen/module/profession/disorders.js";
+import {
+  ATTRIBUTE_TEXT,
+  BONDS_TAB_TEXT,
+  COMBAT_TAB_TEXT,
+  EQUIPMENT_TAB_TEXT,
+  PERSONAL_TAB_TEXT,
+  SKILLS_TAB_TEXT,
+  STATISTIC_TEXT,
+} from "./tooltip-text.js";
 
 const MODULE_ID = "dg-form-104";
 const TEMPLATES = `modules/${MODULE_ID}/templates`;
@@ -25,6 +36,7 @@ const HIDE_ZERO_SKILLS = "hideZeroSkills"; // The name of a setting, registered 
 // The tabs from left to right, by Delta Green's names. "motivations" is Bonds and "gear" is Equipment.
 const TAB_ORDER = ["skills", "motivations", "combat", "gear", "personal", "effects"];
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const { renderTemplate } = foundry.applications.handlebars; // Fills in a template and returns its HTML.
 
 // The kinds of items a pencil can open a window for. "list" is where Delta Green's sheet puts
 // the sorted items on the Agent. "hasPack" means that Delta Green has a list to pick from.
@@ -180,7 +192,167 @@ class Form104AgentSheet extends DGAgentSheet {
     context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
     context.unnatural = [readItems(this.actor, "tome"), readItems(this.actor, "ritual")];
     context.hasUnnatural = context.unnatural.some((group) => group.items.length > 0);
+    // Last, because the tooltips use some of the values above.
+    this.tooltips = await this.prepareTooltips(context);
+    context.tooltips = this.tooltips;
     return context;
+  }
+
+  // The HTML of each formatted tooltip, by name, such as "str" or "health". Delta Green's own
+  // tooltips are left as they are, because its original sheet still uses them.
+  async prepareTooltips(context) {
+    const { hideBreakingPoint: hideSanity, physicalUi } = context;
+    const { statistics, health, wp, sanity } = this.actor.system;
+    const step = { text: "Click number +1", effect: "Right-click \u22121" }; // See setUpStepping.
+    const tooltips = {};
+    const add = async (key, text, values) => {
+      const data = { ...text, ...values };
+      // Someone who can only look at the Agent does not need to know what a click changes.
+      if (!this.isEditable) data.note = data.click = null;
+      tooltips[key] = await renderTemplate(`${TEMPLATES}/tooltip.hbs`, data);
+    };
+
+    for (const [key, statistic] of Object.entries(statistics)) {
+      const label = game.i18n.localize(`DG.Attributes.${key}`);
+      await add(key, STATISTIC_TEXT[key], {
+        value: statistic.effectiveValue,
+        feature: statistic.distinguishing_feature?.trim(),
+        cannotRoll: statistic.x5 <= 0,
+        roll: this.describeRoll(`Click to roll ${label} \u00d75`, { rolltype: "stat", key }, statistic.x5),
+      });
+    }
+
+    const { protection } = health;
+    await add("health", ATTRIBUTE_TEXT.health, {
+      value: `${health.value} / ${health.max}`,
+      rows: protection ? [{ name: "Damage stopped by armor", value: protection }] : [],
+      click: step,
+    });
+    await add("wp", ATTRIBUTE_TEXT.wp, { value: `${wp.value} / ${wp.max}`, click: step });
+
+    // A Delta Green setting can hide Sanity from players, so no number may give it away.
+    const sanityRoll = "Click SAN to roll";
+    await add("sanity", ATTRIBUTE_TEXT.sanity, {
+      value: hideSanity ? "???" : `${sanity.value} / ${sanity.max}`,
+      roll: hideSanity
+        ? { text: sanityRoll, chance: "???" }
+        : this.describeRoll(sanityRoll, { rolltype: "sanity" }, sanity.value),
+      click: hideSanity ? null : step,
+    });
+    await add("breakingPoint", ATTRIBUTE_TEXT.breakingPoint, {
+      value: hideSanity ? "???" : sanity.currentBreakingPoint,
+      ...(hideSanity && { note: "" }), // The arrows are hidden too.
+    });
+
+    for (const key of ["violence", "helplessness"]) {
+      const { incident1, incident2, incident3, isAdapted } = sanity.adaptations[key];
+      const checked = [incident1, incident2, incident3].filter(Boolean).length;
+      await add(key, SKILLS_TAB_TEXT[key], { value: isAdapted ? "Adapted" : `${checked} / 3` });
+    }
+    await add("luck", SKILLS_TAB_TEXT.luck, { roll: { text: "Click to roll", chance: "50%" } });
+
+    // Delta Green's sheet has already worked out "physicalUi".
+    const { isExhausted, displayPenalty, suppressExhaustionChecked, suppressExhaustionInputDisabled } = physicalUi;
+    await add("rest", SKILLS_TAB_TEXT.rest, { click: { text: "Click to choose" } });
+    await add("exhausted", SKILLS_TAB_TEXT.exhausted, {
+      value: isExhausted ? `\u2212${Math.abs(displayPenalty)}%` : "No",
+      click: { text: "Click to exhaust", effect: "\u22121D6 WP" },
+      ...(!isExhausted && { note: "" }),
+    });
+    let suppressedNote = "";
+    if (!isExhausted) suppressedNote = "Only available while your Agent is exhausted.";
+    else if (suppressExhaustionInputDisabled) suppressedNote = "Stimulants are keeping it on right now.";
+    await add("suppressed", SKILLS_TAB_TEXT.suppressed, {
+      value: suppressExhaustionChecked ? "Yes" : "No",
+      note: suppressedNote,
+      click: suppressExhaustionInputDisabled ? null : { text: "Click to switch on or off" },
+    });
+
+    const markedSkills = this.actor.system.sortedSkills.filter((skill) => skill.failure).length;
+    await add("failedSkills", SKILLS_TAB_TEXT.failedSkills, { value: markedSkills });
+    // A Delta Green setting decides how much a skill improves, such as "d4".
+    const formula = game.settings.get("deltagreen", "skillImprovementFormula");
+    const improvement = game.i18n.localize(DG.skillImprovementFormulas[formula] ?? "");
+    await add("improvement", SKILLS_TAB_TEXT.improvement, {
+      rows: [
+        { name: "Marked skills", value: markedSkills },
+        { name: "Each one improves by", value: improvement },
+      ],
+      click: { text: "Click to review and improve" },
+    });
+
+    const damagedBonds = context.bonds.filter(({ item }) => item.system.hasBeenDamagedSinceLastHomeScene);
+    await add("damagedBonds", BONDS_TAB_TEXT.damagedBonds, { value: damagedBonds.length });
+    await add("bondValue", BONDS_TAB_TEXT.bondValue, {
+      rows: [{ name: "Maximum now", value: context.maxBondScore }],
+      click: { text: "Click a number to type" },
+    });
+    await add("project", BONDS_TAB_TEXT.project, {
+      rows: [{ name: "WP now", value: wp.value }],
+      click: { text: "Click to choose a Bond" },
+    });
+
+    const keptMotivations = context.motivations.filter((motivation) => !motivation.isLost);
+    await add("motivations", PERSONAL_TAB_TEXT.motivations, { value: keptMotivations.length });
+    await add("disorders", PERSONAL_TAB_TEXT.disorders, { value: context.disorders.length });
+    await add("acute", PERSONAL_TAB_TEXT.acute);
+    await add("landscapes", PERSONAL_TAB_TEXT.landscapes, { click: { text: "Click to open" } });
+
+    await add("equipped", EQUIPMENT_TAB_TEXT.equipped);
+    await add("studyTime", EQUIPMENT_TAB_TEXT.studyTime);
+    await add("hiddenItem", EQUIPMENT_TAB_TEXT.hiddenItem);
+    const ritualRoll = "Click to roll";
+    await add("ritual", EQUIPMENT_TAB_TEXT.ritual, {
+      roll: hideSanity
+        ? { text: ritualRoll, chance: "???" }
+        : this.describeRoll(ritualRoll, { rolltype: "skill", key: "ritual" }, sanity.ritual),
+    });
+
+    for (const key of ["weaponSkill", "damage", "lethality", "armorPiercing", "ammo"]) {
+      await add(key, COMBAT_TAB_TEXT[key]);
+    }
+    await add("rating", COMBAT_TAB_TEXT.rating, { rows: [{ name: "Equipped now", value: protection || 0 }] });
+    await add("wounds", COMBAT_TAB_TEXT.wounds);
+    const wasTreated = this.actor.system.physical.firstAidAttempted;
+    await add("firstAid", COMBAT_TAB_TEXT.firstAid, {
+      click: wasTreated ? null : { text: "Click to choose who helps" },
+      ...(!wasTreated && { note: "" }),
+    });
+    for (const weapon of context.weapons) await add(weapon.item.id, this.describeWeapon(weapon));
+    return tooltips;
+  }
+
+  // What a weapon's tooltip shows. "weapon" comes from prepareWeapon.
+  describeWeapon({ item, skillName, baseChance, chance, damage, lethality, armorPiercing }) {
+    const { range, killRadius, skillModifier } = item.system;
+    const signed = (number) => `${number > 0 ? "+" : "\u2212"}${Math.abs(number)}%`;
+    const rows = [{ name: skillName, value: `${baseChance ?? 0}%` }];
+    if (skillModifier) rows.push({ name: "Weapon's modifier", value: signed(skillModifier) });
+    for (const { name, modifier } of collectRollTargetContributions(this.actor, "system.rollTarget.allSkills")) {
+      rows.push({ name, value: signed(modifier) });
+    }
+    if (range) rows.push({ name: "Range", value: range });
+    if (armorPiercing) rows.push({ name: "Armor Piercing", value: armorPiercing });
+    if (lethality && killRadius && killRadius !== "N/A") rows.push({ name: "Kill radius", value: killRadius });
+
+    const moreRolls = [];
+    if (damage) moreRolls.push({ text: "Click dice for damage", chance: damage });
+    if (lethality) moreRolls.push({ text: "Click % for lethality", chance: `${lethality}%` });
+    return { name: item.name, rows, roll: { text: "Click picture to attack", chance: `${chance ?? 0}%` }, moreRolls };
+  }
+
+  // The green bar of a tooltip, and the active effects that change the roll. The roll is set up
+  // like a click would, without rolling, so the chance matches the one in chat.
+  describeRoll(text, dataset, baseChance) {
+    const field = { stat: "statistics", sanity: "sanity", skill: "allSkills" }[dataset.rolltype];
+    const effects = collectRollTargetContributions(this.actor, `system.rollTarget.${field}`);
+    const roll = createDGRollFromDataset(dataset, { actor: this.actor });
+    const rows = effects.map(({ name, modifier }) => ({
+      name,
+      value: `${modifier > 0 ? "+" : "\u2212"}${Math.abs(modifier)}%`,
+    }));
+    if (rows.length > 0) rows.unshift({ name: "Without effects", value: `${baseChance}%` });
+    return { text, chance: `${roll.effectiveTarget}%`, rows };
   }
 
   // The values for one row of the weapon list. The same roll that a click makes is set up
@@ -191,12 +363,22 @@ class Form104AgentSheet extends DGAgentSheet {
     const hasDamage = !["", "0"].includes(String(damage ?? "").trim());
     return {
       item,
+      skillName: this.getWeaponSkillName(skill),
+      baseChance: roll.target, // Before any modifiers.
       chance: roll.effectiveTarget,
       // Melee weapons include the bonus or penalty from Strength.
       damage: hasDamage ? appendMeleeDamageBonus(damage, this.actor, skill).toUpperCase() : "",
       lethality: lethality > 0 ? lethality : null,
       armorPiercing: armorPiercing > 0 ? armorPiercing : null,
     };
+  }
+
+  // A weapon can use a skill, DEX, or a chance of its own ("custom").
+  getWeaponSkillName(skill) {
+    if (skill === "custom") return "Custom chance";
+    const key = skill === "dex" ? "DG.Attributes.dex" : `DG.Skills.${skill}`;
+    const name = game.i18n.localize(key);
+    return name === key ? "Skill" : name; // No translation, such as when no skill is chosen.
   }
 
   // Puts the tabs in our order. Names one differently from the original sheet, because only
@@ -219,36 +401,20 @@ class Form104AgentSheet extends DGAgentSheet {
 
     // Delta Green can remove tooltips, depending on a system setting. These
     // explain symbols without a label, so they are added afterwards.
-    this.addTooltip(
-      ".form104-failed-header",
-      "<strong>Failed skill checks</strong><br>A red dot means this skill was failed during " +
-        "the session, so it can improve. At the end of the session, click the dice below the " +
-        "list to raise every marked skill. Click the space beside a skill to add or remove its dot.",
-    );
-    this.addTooltip(
-      ".form104-improve",
-      "<strong>Apply Skill Improvements</strong><br>Use at the end of a session. " +
-        "Raises every skill with a red dot, then clears the dots. " +
-        "You can review the list before anything changes.",
-    );
-
+    this.addTooltip(".form104-failed-header", this.tooltips.failedSkills);
+    this.addTooltip(".form104-improve", this.tooltips.improvement);
     this.addTooltip(
       ".form104-hide-zero",
       "<strong>Hide skills at 0</strong><br>Click to hide or show them. Searching still finds " +
         "them, and a skill with a red dot always stays in the list.",
     );
 
-    this.addTooltip(
-      ".form104-damaged-header",
-      "<strong>Damaged Bonds</strong><br>A red dot means this Bond was damaged since the last " +
-        "Home scene. Click the space beside a Bond to add or remove its dot.",
-    );
-
-    this.addTooltip(
-      ".form104-project",
-      "<strong>Project Sanity Loss</strong><br>Use right after losing Sanity. " +
-        "Spend 1D4 Willpower Points to reduce the loss and damage a Bond instead.",
-    );
+    this.addTooltip(".form104-damaged-header", this.tooltips.damagedBonds);
+    this.addTooltip(".form104-project", this.tooltips.project);
+    // A weapon's name is only in its tooltip, because the list shows a picture instead.
+    for (const { id } of this.actor.itemTypes.weapon) {
+      this.addTooltip(`.form104-weapon-row[data-item-id="${id}"]`, this.tooltips[id]);
+    }
 
     for (const input of this.element.querySelectorAll(".form104-search input")) this.setUpSearch(input);
     for (const input of this.element.querySelectorAll(".form104-bond-score")) {

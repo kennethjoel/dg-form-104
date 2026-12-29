@@ -62,6 +62,11 @@ function applyTheme(sheet) {
   sheet.element.classList.toggle("theme-dark", isDark);
   sheet.element.classList.toggle("theme-light", !isDark);
 
+  // Tooltips are drawn outside the sheet, so they need to be told which theme is on.
+  for (const element of sheet.element.querySelectorAll("[data-tooltip-class^=form104-tooltip]")) {
+    element.dataset.tooltipClass = isDark ? "form104-tooltip" : "form104-tooltip form104-light";
+  }
+
   // The icon shows the theme that a click switches to.
   const label = isDark ? "Switch to light mode" : "Switch to dark mode";
   const button = sheet.element.querySelector(".form104-toggle");

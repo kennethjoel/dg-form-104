@@ -11,7 +11,7 @@
     <div class="form104-box">
       <div class="form104-box-label form104-unnatural-row">
         <span class="form104-armor-title">{{group.label}}</span>
-        <span>Study Time</span>
+        <span data-tooltip="{{@root.tooltips.studyTime}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">Study Time</span>
       </div>
       <ol class="form104-item-list form104-{{group.type}}-list">
         {{#each group.items as |item|}}
@@ -19,7 +19,8 @@
           <img src="{{item.img}}" alt="">
           <span class="form104-secret">
             <a class="form104-item-name" data-action="itemAction" data-action-type="edit" data-tooltip-text="{{item.name}}">{{item.name}}</a>
-            {{#if item.isSecret}}<i class="fas fa-eye-slash form104-muted" data-tooltip="Players see ??? until you reveal this. Open it and click the eye."></i>{{/if}}
+            {{#if item.isSecret}}<i class="fas fa-eye-slash form104-muted" data-tooltip="{{@root.tooltips.hiddenItem}}"
+              data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT"></i>{{/if}}
           </span>
           <span class="form104-item-name form104-muted" data-tooltip-text="{{item.studyTime}}">{{item.studyTime}}</span>
         </li>
@@ -28,7 +29,8 @@
     </div>
     {{/each}}
   </section>
-  <a class="form104-button form104-ritual" data-action="roll" data-rolltype="skill" data-key="ritual"><i class="fas fa-dice"></i> Activate Ritual</a>
+  <a class="form104-button form104-ritual" data-action="roll" data-rolltype="skill" data-key="ritual"
+    data-tooltip="{{tooltips.ritual}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="UP"><i class="fas fa-dice"></i> Activate Ritual</a>
   {{/if}}
 
   <section class="form104-gear">
@@ -38,7 +40,7 @@
     <div class="form104-box form104-skills">
       <div class="form104-box-label form104-gear-row">
         <span class="form104-armor-title">Item</span>
-        <span>{{localize "DG.Gear.Equipped"}}</span>
+        <span data-tooltip="{{tooltips.equipped}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="LEFT">{{localize "DG.Gear.Equipped"}}</span>
       </div>
       {{!-- Delta Green's code looks for "li.item" to let an item be dragged to another Agent. --}}
       <ol class="form104-item-list form104-gear-list">

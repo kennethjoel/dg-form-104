@@ -12,15 +12,18 @@
       {{!-- Clicking the name or the value rolls it. --}}
       <div class="form104-statistics-grid">
         {{#each actor.system.statistics as |statistic key|}}
-        <div class="form104-box">
+        {{!-- The tooltip is HTML from tooltip.hbs. Foundry shows it, and adds the class
+             to it so that styles/tooltips.css applies. --}}
+        <div class="form104-box" data-tooltip="{{lookup @root.tooltips key}}"
+          data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
           <label class="form104-box-label {{if_gt statistic.x5 0 'rollable' 'not-rollable'}}"
-            data-action="roll" data-rolltype="stat" data-key="{{key}}" data-tooltip="{{statistic.tooltip}}">
+            data-action="roll" data-rolltype="stat" data-key="{{key}}">
             {{localize (concat "DG.Attributes." key)}}
           </label>
           <div class="form104-box-value">
             {{!-- The effective value includes changes from active effects. --}}
             <a class="form104-current {{if_gt statistic.x5 0 'rollable' 'not-rollable'}} {{statistic.valueDisplayClass}}"
-              data-action="roll" data-rolltype="stat" data-key="{{key}}" data-tooltip="{{statistic.tooltip}}">{{statistic.effectiveValue}}</a>
+              data-action="roll" data-rolltype="stat" data-key="{{key}}">{{statistic.effectiveValue}}</a>
           </div>
         </div>
         {{/each}}
@@ -35,8 +38,8 @@
            in scripts/agent-sheet.js. --}}
       <div class="form104-attributes-body">
         <div class="form104-attributes-grid">
-          <div class="form104-box">
-            <label class="form104-box-label" data-tooltip="{{localize 'DG.Attributes.Tooltip.HP'}}">
+          <div class="form104-box" data-tooltip="{{tooltips.health}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
+            <label class="form104-box-label">
               {{localize "DG.Attributes.HP"}}
               {{#if actor.system.health.protection}}
               <span>({{actor.system.health.protection}} <i class="fas fa-shield-alt"></i>)</span>
@@ -44,25 +47,22 @@
             </label>
             <div class="form104-box-value form104-split">
               <a class="form104-current" data-attribute="health" aria-label="Current HP">{{actor.system.health.value}}</a>
-              <div class="max-resource-value {{actor.system.health.maxDisplayClass}}"
-                data-tooltip="{{localize 'DG.Tooltip.MaximumHP'}}">{{actor.system.health.max}}</div>
+              <div class="max-resource-value {{actor.system.health.maxDisplayClass}}">{{actor.system.health.max}}</div>
             </div>
           </div>
 
-          <div class="form104-box">
-            <label class="form104-box-label" data-tooltip="{{localize 'DG.Attributes.Tooltip.WP'}}">
+          <div class="form104-box" data-tooltip="{{tooltips.wp}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
+            <label class="form104-box-label">
               {{localize "DG.Attributes.WP"}}
             </label>
             <div class="form104-box-value form104-split">
               <a class="form104-current" data-attribute="wp" aria-label="Current WP">{{actor.system.wp.value}}</a>
-              <div class="max-resource-value {{actor.system.wp.maxDisplayClass}}"
-                data-tooltip="{{localize 'DG.Tooltip.MaximumWP'}}">{{actor.system.wp.max}}</div>
+              <div class="max-resource-value {{actor.system.wp.maxDisplayClass}}">{{actor.system.wp.max}}</div>
             </div>
           </div>
 
-          <div class="form104-box">
-            <label class="form104-box-label rollable" data-action="roll" data-rolltype="sanity"
-              data-tooltip="{{localize 'DG.Attributes.Tooltip.SAN'}}">
+          <div class="form104-box" data-tooltip="{{tooltips.sanity}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
+            <label class="form104-box-label rollable" data-action="roll" data-rolltype="sanity">
               {{localize "DG.Attributes.SAN"}}
             </label>
             <div class="form104-box-value form104-split">
@@ -72,9 +72,8 @@
               <div class="max-resource-value">???</div>
               {{else}}
               <a class="form104-current {{actor.system.sanity.rollTargetDisplayClass}} {{#if actor.system.sanity.breakingPointHit}}form104-breaking-point-hit{{/if}}"
-                data-attribute="sanity" data-tooltip="{{actor.system.sanity.tooltip}}" aria-label="Current SAN">{{actor.system.sanity.value}}</a>
-              <div class="max-resource-value {{actor.system.sanity.maxDisplayClass}}"
-                data-tooltip="{{localize 'DG.Tooltip.MaximumSanity'}}">{{actor.system.sanity.max}}</div>
+                data-attribute="sanity" aria-label="Current SAN">{{actor.system.sanity.value}}</a>
+              <div class="max-resource-value {{actor.system.sanity.maxDisplayClass}}">{{actor.system.sanity.max}}</div>
               {{/if}}
             </div>
           </div>
@@ -83,46 +82,49 @@
         <div class="form104-box form104-adaptations">
           <span class="form104-box-label">{{localize "DG.Sheet.BlockHeaders.Adaptations"}}</span>
           {{#with actor.system.sanity.adaptations.violence}}
-          <div class="form104-adaptation">
-            <label data-tooltip="{{localize 'DG.Mental.Tooltip.Violence'}}">{{localize "DG.Mental.Violence"}}</label>
+          <div class="form104-adaptation" data-tooltip="{{@root.tooltips.violence}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
+            <label>{{localize "DG.Mental.Violence"}}</label>
             <span>
               <input type="checkbox" name="system.sanity.adaptations.violence.incident1" {{checked incident1}} aria-label="Violence 1">
               <input type="checkbox" name="system.sanity.adaptations.violence.incident2" {{checked incident2}} aria-label="Violence 2">
               <input type="checkbox" name="system.sanity.adaptations.violence.incident3" {{checked incident3}} aria-label="Violence 3">
-              {{#if isAdapted}}<em class="adapted-label" data-tooltip="{{localize 'DG.Tooltip.AdaptedToViolence'}}">Adapted</em>{{/if}}
+              {{#if isAdapted}}<em class="adapted-label">Adapted</em>{{/if}}
             </span>
           </div>
           {{/with}}
           {{#with actor.system.sanity.adaptations.helplessness}}
-          <div class="form104-adaptation">
-            <label data-tooltip="{{localize 'DG.Mental.Tooltip.Helplessness'}}">{{localize "DG.Mental.Helplessness"}}</label>
+          <div class="form104-adaptation" data-tooltip="{{@root.tooltips.helplessness}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
+            <label>{{localize "DG.Mental.Helplessness"}}</label>
             <span>
               <input type="checkbox" name="system.sanity.adaptations.helplessness.incident1" {{checked incident1}} aria-label="Helplessness 1">
               <input type="checkbox" name="system.sanity.adaptations.helplessness.incident2" {{checked incident2}} aria-label="Helplessness 2">
               <input type="checkbox" name="system.sanity.adaptations.helplessness.incident3" {{checked incident3}} aria-label="Helplessness 3">
-              {{#if isAdapted}}<em class="adapted-label" data-tooltip="{{localize 'DG.Tooltip.AdaptedToHelplessness'}}">Adapted</em>{{/if}}
+              {{#if isAdapted}}<em class="adapted-label">Adapted</em>{{/if}}
             </span>
           </div>
           {{/with}}
         </div>
 
         {{!-- Only shows on the Combat tab. --}}
-        <label class="form104-box form104-wounds">
+        <label class="form104-box form104-wounds" data-tooltip="{{tooltips.wounds}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
           <span class="form104-box-label">{{localize "DG.Physical.Wounds"}}</span>
           <textarea name="system.physical.wounds">{{actor.system.physical.wounds}}</textarea>
         </label>
       </div>
     </section>
 
-    <a class="form104-button form104-luck" data-action="rollLuck" data-tooltip="{{localize 'DG.RollLuck'}}"><i class="fas fa-dice"></i> I'm Feeling Lucky</a>
+    <a class="form104-button form104-luck" data-action="rollLuck" data-tooltip="{{tooltips.luck}}"
+      data-tooltip-class="form104-tooltip" data-tooltip-direction="UP"><i class="fas fa-dice"></i> I'm Feeling Lucky</a>
 
     <div class="form104-condition">
       {{#if canEdit}}
-      <a class="form104-button" data-action="form104OpenRest">{{localize "DG.Physical.Rest"}}</a>
+      <a class="form104-button" data-action="form104OpenRest" data-tooltip="{{tooltips.rest}}"
+        data-tooltip-class="form104-tooltip" data-tooltip-direction="UP">{{localize "DG.Physical.Rest"}}</a>
       {{/if}}
       {{!-- The space for the penalty is always there, so nothing moves when it appears. --}}
-      <div class="form104-button form104-split-button">
-        <a {{#if canEdit}}data-action="exhaustAgent"{{/if}} data-tooltip="{{localize 'DG.Tooltip.Exhaustion'}}">Exhausted</a>
+      <div class="form104-button form104-split-button" data-tooltip="{{tooltips.exhausted}}"
+        data-tooltip-class="form104-tooltip" data-tooltip-direction="UP">
+        <a {{#if canEdit}}data-action="exhaustAgent"{{/if}}>Exhausted</a>
         <span>
           {{#if physicalUi.isExhausted}}
           <input type="number" class="form104-penalty" name="system.physical.exhaustedPenalty"
@@ -131,7 +133,7 @@
         </span>
       </div>
       <label class="form104-button form104-split-button {{#if physicalUi.suppressExhaustionInactive}}form104-disabled{{/if}}"
-        data-tooltip="{{localize 'DG.Physical.Tooltip.SuppressExhaustion'}}">
+        data-tooltip="{{tooltips.suppressed}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="UP">
         <span>Suppressed</span>
         <span>
           <input type="checkbox" name="system.physical.suppressExhaustion"

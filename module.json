@@ -12,6 +12,6 @@
     "systems": [{ "id": "deltagreen", "type": "system" }]
   },
   "esmodules": ["scripts/main.js", "scripts/agent-sheet.js"],
-  "styles": ["styles/agent-sheet.css", "styles/layout.css"],
+  "styles": ["styles/agent-sheet.css", "styles/layout.css", "styles/tooltips.css"],
   "url": "https://github.com/kennethjoel/dg-form-104"
 }
