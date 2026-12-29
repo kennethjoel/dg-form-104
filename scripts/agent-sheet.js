@@ -2,8 +2,9 @@
 //
 // They build on Delta Green's own sheet. Rolling, resting, improving skills and
 // saving are still Delta Green's code. This file changes which HTML is shown and adds
-// the search boxes and the small windows. The one rule it applies itself is projecting
-// Sanity loss onto a Bond (Form104ProjectWindow), which Delta Green does not offer.
+// the search boxes and the small windows. It applies two rules itself, because Delta Green
+// does not offer them: projecting Sanity loss onto a Bond (Form104ProjectWindow) and
+// First Aid (Form104FirstAidWindow).
 
 // Delta Green does not offer its sheet class to modules, so it is imported by file
 // path. If a Delta Green update moves one of these files, only this script stops working:
@@ -38,6 +39,7 @@ class Form104AgentSheet extends DGAgentSheet {
       form104EditBonds: Form104AgentSheet.openBondEditor,
       form104EditItems: Form104AgentSheet.openItemEditor,
       form104OpenProject: Form104AgentSheet.openProjectWindow,
+      form104OpenFirstAid: Form104AgentSheet.openFirstAidWindow,
       form104OpenRest: Form104AgentSheet.openRestWindow,
       form104ToggleFailed: Form104AgentSheet.toggleFailed,
     },
@@ -272,6 +274,11 @@ class Form104AgentSheet extends DGAgentSheet {
     this.projectWindow.render({ force: true });
   }
 
+  static openFirstAidWindow() {
+    this.firstAidWindow ??= new Form104FirstAidWindow({ document: this.actor });
+    this.firstAidWindow.render({ force: true });
+  }
+
   static openRestWindow() {
     this.restWindow ??= new Form104RestWindow({ document: this.actor });
     this.restWindow.render({ force: true });
@@ -456,6 +463,108 @@ class Form104ProjectWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
       token: actor.sheet.token,
       roll,
       rollLabel: `<b>${isProjected ? "Projected" : "Failed to project"} onto ${name}.</b><br>Spent ${spent}.<br>${result}`,
+      content: "",
+    });
+  }
+}
+
+// The window behind the Apply First Aid button, on the sheet of the injured Agent.
+class Form104FirstAidWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 400, height: "auto" },
+    sheetConfig: false,
+    form: { handler: Form104FirstAidWindow.apply, submitOnChange: false, closeOnSubmit: false },
+  };
+
+  static PARTS = {
+    firstAid: { template: `${TEMPLATES}/first-aid-window.hbs` },
+  };
+
+  get title() {
+    return `First Aid: ${this.document.name}`;
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    const actor = this.document;
+    const { health, physical } = actor.system;
+    context.actor = actor;
+    context.health = health;
+    context.healers = this.getHealers();
+    context.isDead = health.value <= 0;
+    context.isUnhurt = health.value >= health.max;
+    context.wasAttempted = physical.firstAidAttempted;
+
+    // The window redraws when the Agent changes. Keep what was already filled in.
+    for (const name of ["healerId", "otherSkill", "bonus"]) {
+      context[name] = this.element?.querySelector(`[name=${name}]`)?.value;
+    }
+    return context;
+  }
+
+  // The injured Agent, then every other Agent that belongs to a player.
+  getHealers() {
+    const patient = this.document;
+    const others = game.actors.filter(
+      (actor) => actor.type === "agent" && actor.hasPlayerOwner && actor.id !== patient.id,
+    );
+    return [patient, ...others];
+  }
+
+  // The rule: one First Aid roll for each injury. A success restores 1D4 HP. A critical or
+  // a fumble has no extra effect here, but the chat message names it for the Handler.
+  static async apply(event, form, formData) {
+    const patient = this.document;
+    const { health, physical } = patient.system;
+    const { healerId, otherSkill, bonus } = formData.object;
+    if (physical.firstAidAttempted || health.value <= 0 || health.value >= health.max) return;
+
+    // Not found when "Someone else" was chosen.
+    const healer = this.getHealers().find((actor) => actor.id === healerId);
+    if (!healer && !(Number(otherSkill) > 0)) {
+      ui.notifications.warn("Enter the First Aid skill of the person giving aid.");
+      return;
+    }
+    await this.close(); // First, so that a double click cannot roll twice.
+
+    // Someone without a sheet rolls against the typed number. A luck roll fits, because it
+    // ignores the injured Agent's own skills and penalties. Only its name and target change.
+    const roll = healer
+      ? createDGRollFromDataset({ rolltype: "skill", key: "first_aid" }, { actor: healer })
+      : createDGRollFromDataset({ rolltype: "luck", key: "luck" }, { actor: patient });
+    if (!healer) roll.target = Math.floor(Number(otherSkill));
+    // escapeHTML shows a name as plain text, even if it contains HTML.
+    const name = foundry.utils.escapeHTML(patient.name);
+    roll.localizedKey = `${game.i18n.localize("DG.Skills.first_aid")} on ${name}`;
+    roll.modifier += Math.trunc(Number(bonus)) || 0;
+
+    // A failed roll gives the healer's skill a red dot, but Foundry only lets players change
+    // their own Agents. Without a path, Delta Green skips the dot instead of failing.
+    const canMarkSkill = !healer || healer.isOwner;
+    if (!canMarkSkill) roll.skillPath = null;
+
+    await roll.evaluate();
+    // Before the chat message, so that nobody can try again while the dice are still rolling.
+    await patient.update({ "system.physical.firstAidAttempted": true });
+    await roll.toChat();
+
+    if (!roll.isSuccess) {
+      if (!canMarkSkill && game.settings.get("deltagreen", "skillFailure")) {
+        ui.notifications.info(`${healer.name}'s player can mark First Aid as failed on their own sheet.`);
+      }
+      return;
+    }
+
+    const healing = await new Roll("1d4").evaluate();
+    const { value, max } = patient.system.health; // Read again, in case it changed meanwhile.
+    const newValue = Math.min(max, value + healing.total);
+    await patient.update({ "system.health.value": newValue });
+    await createDGRollChatMessage({
+      actor: patient,
+      token: patient.sheet.token,
+      roll: healing,
+      rollLabel: `<b>${name} received First Aid.</b><br>Regained <b>${newValue - value}</b> HP, now ${newValue} of ${max}.`,
       content: "",
     });
   }

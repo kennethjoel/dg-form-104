@@ -68,8 +68,10 @@
     </div>
   </section>
 
-  <label class="form104-button form104-split-button form104-first-aid" data-tooltip="{{localize 'DG.Tooltip.FirstAidAttempted'}}">
-    <span>First Aid Attempted</span>
-    <span><input type="checkbox" name="system.physical.firstAidAttempted" {{checked actor.system.physical.firstAidAttempted}}></span>
-  </label>
+  {{!-- The box is checked after an attempt. Clearing it allows a new one. --}}
+  <div class="form104-button form104-split-button form104-first-aid" data-tooltip="{{localize 'DG.Tooltip.FirstAidAttempted'}}">
+    <a class="{{#if actor.system.physical.firstAidAttempted}}form104-disabled{{/if}}"
+      {{#if canEdit}}{{#unless actor.system.physical.firstAidAttempted}}data-action="form104OpenFirstAid"{{/unless}}{{/if}}><i class="fas fa-kit-medical"></i> Apply First Aid</a>
+    <span><input type="checkbox" name="system.physical.firstAidAttempted" {{checked actor.system.physical.firstAidAttempted}} aria-label="First Aid was attempted"></span>
+  </div>
 </div>

@@ -26,6 +26,7 @@ Hooks.on("renderForm104SkillEditor", addTheme); // The skill editing window.
 Hooks.on("renderForm104BondEditor", addTheme); // The Bond editing window.
 Hooks.on("renderForm104ItemEditor", addTheme); // The weapon and armor editing windows.
 Hooks.on("renderForm104ProjectWindow", addTheme); // The window for projecting Sanity loss.
+Hooks.on("renderForm104FirstAidWindow", addTheme); // The First Aid window.
 Hooks.on("renderForm104RestWindow", addTheme); // The rest window.
 
 function addTheme(sheet) {

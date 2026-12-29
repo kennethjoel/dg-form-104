@@ -1,0 +1,39 @@
+{{!-- The window behind the Apply First Aid button. Pressing the button runs "apply" in
+     Form104FirstAidWindow, in scripts/agent-sheet.js, which reads the fields by their names. --}}
+<div class="form104-editor-body">
+  {{#if wasAttempted}}
+  <p>First Aid was already attempted. After a new injury, clear the checkbox beside the button to allow another attempt.</p>
+  {{else if isDead}}
+  <p>{{actor.name}} has 0 HP. First Aid is no longer enough, so ask the Handler what can still be done.</p>
+  {{else if isUnhurt}}
+  <p>{{actor.name}} already has full HP.</p>
+  {{else}}
+  <p>A successful First Aid roll restores 1D4 HP. Success or failure, it cannot be tried again until {{actor.name}} takes new damage.</p>
+
+  <label class="form104-editor-row">
+    <span class="form104-editor-name">Who gives First Aid?</span>
+    <select name="healerId">
+      {{#each healers as |healer|}}
+      <option value="{{healer.id}}" {{#if (eq healer.id @root.healerId)}}selected{{/if}}>{{healer.name}}</option>
+      {{/each}}
+      <option value="other" {{#if (eq healerId "other")}}selected{{/if}}>Someone else</option>
+    </select>
+  </label>
+  <label class="form104-editor-row form104-other-skill">
+    <span class="form104-editor-name">Their First Aid skill (%)</span>
+    <input type="number" name="otherSkill" value="{{otherSkill}}" min="1" max="99" step="1">
+  </label>
+  <label class="form104-editor-row">
+    <span class="form104-editor-name">Bonus or penalty (%)</span>
+    <input type="number" name="bonus" value="{{bonus}}" step="1" placeholder="0" data-tooltip="Such as 20 for a medical bag">
+  </label>
+  <div class="form104-editor-row">
+    <span class="form104-editor-name">Current HP</span>
+    <span>{{health.value}} of {{health.max}}</span>
+  </div>
+
+  <div class="form104-actions">
+    <button type="submit" class="action-pill"><i class="fas fa-dice"></i> Roll First Aid</button>
+  </div>
+  {{/if}}
+</div>
