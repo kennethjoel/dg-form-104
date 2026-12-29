@@ -892,16 +892,17 @@
     font-size: 13px;
   }
 
-  .form104-background input:hover:enabled,
-  .form104-background input:focus {
+  .form104-background input:read-only {
+    cursor: default;
+  }
+
+  .form104-background input:not(:read-only):is(:hover, :focus) {
     --input-background-color: var(--form104-field);
   }
 
-  /* The pencil, or the save icon while the notes are being edited. They sit in the same
-     place. Hidden with "visibility", because the icon font sets "display" itself. */
-  .form104-editing .fa-pencil,
-  .form104-personal section:not(.form104-editing) .fa-floppy-disk {
-    visibility: hidden;
+  /* The pencil is green while it is switched on. */
+  .form104-editing .form104-heading a {
+    color: var(--form104-accent);
   }
 
   /* Foundry's text editor, filling the box whether it is open or not. */

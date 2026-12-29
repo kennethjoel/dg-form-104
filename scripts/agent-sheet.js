@@ -72,7 +72,8 @@ class Form104AgentSheet extends DGAgentSheet {
       form104EditItems: Form104AgentSheet.openItemEditor,
       form104OpenProject: Form104AgentSheet.openProjectWindow,
       form104OpenFirstAid: Form104AgentSheet.openFirstAidWindow,
-      form104EditNotes: Form104AgentSheet.editNotes,
+      form104EditNotes: Form104AgentSheet.toggleNotes,
+      form104EditBackground: Form104AgentSheet.toggleBackground,
       form104EditPsychology: Form104AgentSheet.openPsychologyWindow,
       form104OpenLandscapes: Form104AgentSheet.openLandscapesWindow,
       form104OpenRest: Form104AgentSheet.openRestWindow,
@@ -118,6 +119,10 @@ class Form104AgentSheet extends DGAgentSheet {
   // are replaced each time the sheet redraws.
   searchText = { skills: "", motivations: "" };
 
+  // Whether the pencils beside Background and Notes are switched on. Off when the sheet opens.
+  isEditingBackground = false;
+  isEditingNotes = false;
+
   // The open windows for editing items, one for each kind.
   itemEditors = {};
 
@@ -130,6 +135,8 @@ class Form104AgentSheet extends DGAgentSheet {
     // Makes the dice glow. True while at least one skill has a red dot.
     context.hasFailedSkill = this.actor.system.sortedSkills.some((skill) => skill.failure);
     // Delta Green's sheet already adds "bonds".
+    context.isEditingBackground = this.isEditingBackground;
+    context.isEditingNotes = this.isEditingNotes;
     Object.assign(context, readPsychology(this.actor)); // Adds "motivations" and "disorders".
     // Delta Green's sheet has already sorted "actor.weapons".
     context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
@@ -204,57 +211,93 @@ class Form104AgentSheet extends DGAgentSheet {
     }
   }
 
-  // ---- Notes ----
-  // The notes are Foundry's own text editor element. It shows the text until it is opened.
+  // ---- Background and Notes ----
 
+  // Unlocks the boxes, or locks them again.
+  static toggleBackground(event, target) {
+    this.isEditingBackground = !this.isEditingBackground;
+    const section = target.closest("section");
+    // Leaving the box that is being typed in is what saves it.
+    if (section.contains(document.activeElement)) document.activeElement.blur();
+    section.classList.toggle("form104-editing", this.isEditingBackground);
+    for (const input of section.querySelectorAll("input")) input.readOnly = !this.isEditingBackground;
+  }
+
+  // The notes are Foundry's own text editor element. It shows the text until it is opened.
   get notesEditor() {
     return this.element?.querySelector(".form104-notes prose-mirror");
   }
 
+  static toggleNotes(event, target) {
+    this.isEditingNotes = !this.isEditingNotes;
+    this.isTypingNotes = this.isEditingNotes;
+    target.closest("section").classList.toggle("form104-editing", this.isEditingNotes);
+    if (this.isEditingNotes) this.notesEditor.open = true;
+    else this.notesEditor.save(); // Also closes it. The sheet then saves it like any other field.
+  }
+
+  // Runs after every redraw, which always brings a new, closed editor.
   setUpNotes() {
     const editor = this.notesEditor;
+    if (!editor) return;
     // Foundry sends these events once the editor has opened or closed.
-    editor?.addEventListener("open", () => editor.focus());
-    editor?.addEventListener("close", () => {
-      editor.closest("section").classList.remove("form104-editing");
+    editor.addEventListener("open", () => {
+      if (this.isTypingNotes) editor.focus();
+    });
+    editor.addEventListener("close", () => {
       // "setTimeout" waits until the editor has finished closing.
       setTimeout(() => {
-        if (this.missedRedraw && this.rendered) this.render();
+        if (!editor.isConnected) return; // A redraw has already replaced it.
+        // The editor's own save button closes it, but only the pencil should.
+        if (this.isEditingNotes) editor.open = true;
+        else if (this.missedRedraw) this.render();
       });
+    });
+    if (this.isEditingNotes && this.isEditable) editor.open = true;
+  }
+
+  // A redraw replaces the editor, which would interrupt someone who is typing and lose text
+  // that is not saved yet. So redraws wait until the next click elsewhere on the sheet.
+  _canRender(options) {
+    this.missedRedraw = Boolean(this.rendered && this.isTypingNotes && this.notesEditor?.open);
+    return this.missedRedraw ? false : super._canRender(options);
+  }
+
+  // Runs once, when the sheet opens. "capture" makes these run before the clicked element
+  // does its own work.
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    const listen = (type, listener) => this.element.addEventListener(type, listener, { capture: true });
+    listen("focusin", (event) => {
+      if (this.isEditingNotes && event.target.closest(".form104-notes")) this.isTypingNotes = true;
+    });
+    // Pressing the button on a pencil would leave the box that is being typed in. That saves it
+    // and redraws the sheet, and the pencil could be replaced before the click is complete.
+    listen("mousedown", (event) => {
+      const pencils = "[data-action=form104EditBackground], [data-action=form104EditNotes]";
+      if (event.target.closest(pencils)) event.preventDefault();
+    });
+    listen("click", (event) => {
+      const isNotes = event.target.closest(".form104-notes, [data-action=form104EditNotes]");
+      if (this.isTypingNotes && !isNotes) this.pauseTyping();
     });
   }
 
-  static editNotes(event, target) {
-    target.closest("section").classList.add("form104-editing"); // Swaps the pencil for a save icon.
-    this.notesEditor.open = true;
+  // Saves the notes so far and catches up on redraws. The editor stays open.
+  async pauseTyping() {
+    this.isTypingNotes = false;
+    const editor = this.notesEditor;
+    if (editor?.open && editor.isDirty()) {
+      await this.actor.update({ "system.physical.description": editor.value });
+    }
+    if (this.missedRedraw && this.rendered) this.render();
   }
 
-  // Saving also closes the editor. The sheet then saves the text like any other field.
-  saveNotes() {
-    if (this.notesEditor?.open) this.notesEditor.save();
-  }
-
-  // Runs once, when the sheet opens. A click anywhere else on the sheet saves the notes.
-  // "capture" makes this run before the clicked element does its own work.
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    const saveOnClickOutside = (event) => {
-      if (!event.target.closest(".form104-notes")) this.saveNotes();
-    };
-    this.element.addEventListener("click", saveOnClickOutside, { capture: true });
-  }
-
-  // For closing the sheet with Escape, which is not a click.
+  // Closing the sheet saves the notes and switches both pencils off.
   async _preClose(options) {
     await super._preClose(options);
-    this.saveNotes();
-  }
-
-  // Redrawing the sheet would throw away text that is not saved yet, for example when the
-  // Handler lowers the Agent's HP. So it waits until the editor closes. See setUpNotes.
-  _canRender(options) {
-    this.missedRedraw = Boolean(this.rendered && this.notesEditor?.open);
-    return this.missedRedraw ? false : super._canRender(options);
+    this.isEditingBackground = this.isEditingNotes = this.isTypingNotes = false;
+    if (this.notesEditor?.open) this.notesEditor.save();
   }
 
   setUpSearch(search) {
