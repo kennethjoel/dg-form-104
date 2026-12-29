@@ -1,7 +1,7 @@
 # DG Form 104
 
-A Foundry VTT module for the Delta Green system. It gives the
-Agent sheet dark and light themes that match [Carolingian UI](https://github.com/crlngn/crlngn-ui).
+A Foundry VTT module for the Delta Green system. It rearranges the
+Agent sheet and gives it dark and light themes that match [Carolingian UI](https://github.com/crlngn/crlngn-ui).
 The sun or moon icon in the sheet's title bar switches between them.
 Carolingian UI is optional. When it is active, the sheet uses its accent color and font.
 
@@ -9,7 +9,10 @@ Carolingian UI is optional. When it is active, the sheet uses its accent color a
 | --- | --- |
 | `module.json` | The manifest. Tells Foundry the module's id, compatibility and which files to load. |
 | `styles/agent-sheet.css` | The look. Both sets of colors are at the top. |
+| `styles/layout.css` | Where things sit on the rearranged sheet and in the training window. |
 | `scripts/main.js` | The title bar icon, and remembering which theme each player chose. |
+| `scripts/agent-sheet.js` | The rearranged sheet, the skill list and search, and the training window. |
+| `templates/` | The HTML that the sheet and the training window are filled in from. |
 
 ## Install for development (Windows)
 
@@ -32,9 +35,16 @@ The folder must be named `dg-form-104`, the same as the `id` in `module.json`.
 - After editing the CSS or JavaScript, press F5 in the world.
 - After editing `module.json`, return to setup and relaunch the world. Restart Foundry if the change does not show.
 
-## Version 1 scope
+## Switching back to the original sheet
+
+The rearranged sheet is the default for Agents. To use Delta Green's own for one Agent,
+open the three-dot menu in the sheet's title bar, choose the sheet configuration and
+pick the Delta Green sheet. The themes work on both.
+
+## Scope
 
 - Agent sheet only. NPC, vehicle and item sheets and dialogs keep their usual look.
-- Dark and light modes. Each player's choice is saved in their own browser.
-- One CSS file and one small script, with no build step.
-- No changes to layout, rules or character data.
+- Rolls, rules and saved character data are still Delta Green's. The module only shows them differently.
+- The sheet builds on Delta Green's own sheet code (tested against version 2.0.1), so check it
+  after each Delta Green update.
+- No build step.

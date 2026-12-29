@@ -19,11 +19,15 @@ Hooks.once("init", () => {
 });
 
 // Foundry names render hooks after the window's class. Delta Green's Agent sheet
-// class is DGAgentSheet. This runs when a sheet opens and each time it updates.
-Hooks.on("renderDGAgentSheet", (sheet) => {
+// class is DGAgentSheet. This runs when a sheet opens and each time it updates. It
+// runs for our rearranged sheet too, because that one is built on DGAgentSheet.
+Hooks.on("renderDGAgentSheet", addTheme);
+Hooks.on("renderForm104SkillEditor", addTheme); // The skill editing window.
+
+function addTheme(sheet) {
   addToggleButton(sheet);
   applyTheme(sheet);
-});
+}
 
 function addToggleButton(sheet) {
   // The title bar stays in place when a sheet updates, so add the button once.

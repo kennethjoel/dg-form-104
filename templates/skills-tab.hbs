@@ -1,0 +1,177 @@
+<div class="tab skills {{tabs.skills.cssClass}}" data-group="primary" data-tab="skills">
+  <div class="form104-columns">
+
+    <section class="form104-statistics">
+      <h3 class="form104-heading">{{localize "DG.Sheet.BlockHeaders.Statistics"}}</h3>
+      <div class="form104-statistics-grid">
+        {{#each actor.system.statistics as |statistic key|}}
+        <div class="form104-box">
+          <label class="form104-box-label {{if_gt statistic.x5 0 'rollable' 'not-rollable'}}"
+            data-action="roll" data-rolltype="stat" data-key="{{key}}" data-tooltip="{{statistic.tooltip}}">
+            {{localize (concat "DG.Attributes." key)}}
+          </label>
+          <div class="form104-box-value">
+            {{> "systems/deltagreen/templates/actor/partials/ae-backed-input.html"
+              hostClass="ae-input-host--stat"
+              inputClass=(concat "centered " statistic.rollTargetDisplayClass)
+              inputId=(concat @root.actor.uuid "." key)
+              name=(concat "system.statistics." key ".value")
+              base=statistic.value
+              effective=statistic.effectiveValue
+              displayClass=statistic.valueDisplayClass
+              aeModifier=statistic.statisticAeModifier
+              dtype="Number"}}
+          </div>
+        </div>
+        {{/each}}
+      </div>
+    </section>
+
+    <section class="form104-attributes">
+      <h3 class="form104-heading">Attributes</h3>
+      <div class="form104-attributes-body">
+        <div class="form104-attributes-grid">
+          <div class="form104-box">
+            <label class="form104-box-label" data-tooltip="{{localize 'DG.Attributes.Tooltip.HP'}}">
+              {{localize "DG.Attributes.HP"}}
+              {{#if actor.system.health.protection}}
+              <span>({{actor.system.health.protection}} <i class="fas fa-shield-alt"></i>)</span>
+              {{/if}}
+            </label>
+            <div class="form104-box-value form104-split">
+              <input type="text" class="centered" name="system.health.value"
+                value="{{actor.system.health.value}}" data-dtype="Number" aria-label="Current HP">
+              <div class="max-resource-value {{actor.system.health.maxDisplayClass}}"
+                data-tooltip="{{localize 'DG.Tooltip.MaximumHP'}}">{{actor.system.health.max}}</div>
+            </div>
+          </div>
+
+          <div class="form104-box">
+            <label class="form104-box-label" data-tooltip="{{localize 'DG.Attributes.Tooltip.WP'}}">
+              {{localize "DG.Attributes.WP"}}
+            </label>
+            <div class="form104-box-value form104-split">
+              <input type="text" class="centered" name="system.wp.value"
+                value="{{actor.system.wp.value}}" data-dtype="Number" aria-label="Current WP">
+              <div class="max-resource-value {{actor.system.wp.maxDisplayClass}}"
+                data-tooltip="{{localize 'DG.Tooltip.MaximumWP'}}">{{actor.system.wp.max}}</div>
+            </div>
+          </div>
+
+          <div class="form104-box">
+            <label class="form104-box-label rollable" data-action="roll" data-rolltype="sanity"
+              data-tooltip="{{localize 'DG.Attributes.Tooltip.SAN'}}">
+              {{localize "DG.Attributes.SAN"}}
+            </label>
+            {{!-- Delta Green prepares this one, because a setting can hide it from players. --}}
+            <div class="form104-box-value form104-split">{{{sanityInputs}}}</div>
+          </div>
+        </div>
+
+        <div class="form104-box form104-adaptations">
+          <span class="form104-box-label">{{localize "DG.Sheet.BlockHeaders.Adaptations"}}</span>
+          {{#with actor.system.sanity.adaptations.violence}}
+          <div class="form104-adaptation">
+            <label data-tooltip="{{localize 'DG.Mental.Tooltip.Violence'}}">{{localize "DG.Mental.Violence"}}</label>
+            <span>
+              <input type="checkbox" name="system.sanity.adaptations.violence.incident1" {{checked incident1}} aria-label="Violence 1">
+              <input type="checkbox" name="system.sanity.adaptations.violence.incident2" {{checked incident2}} aria-label="Violence 2">
+              <input type="checkbox" name="system.sanity.adaptations.violence.incident3" {{checked incident3}} aria-label="Violence 3">
+              {{#if isAdapted}}<em class="adapted-label" data-tooltip="{{localize 'DG.Tooltip.AdaptedToViolence'}}">Adapted</em>{{/if}}
+            </span>
+          </div>
+          {{/with}}
+          {{#with actor.system.sanity.adaptations.helplessness}}
+          <div class="form104-adaptation">
+            <label data-tooltip="{{localize 'DG.Mental.Tooltip.Helplessness'}}">{{localize "DG.Mental.Helplessness"}}</label>
+            <span>
+              <input type="checkbox" name="system.sanity.adaptations.helplessness.incident1" {{checked incident1}} aria-label="Helplessness 1">
+              <input type="checkbox" name="system.sanity.adaptations.helplessness.incident2" {{checked incident2}} aria-label="Helplessness 2">
+              <input type="checkbox" name="system.sanity.adaptations.helplessness.incident3" {{checked incident3}} aria-label="Helplessness 3">
+              {{#if isAdapted}}<em class="adapted-label" data-tooltip="{{localize 'DG.Tooltip.AdaptedToHelplessness'}}">Adapted</em>{{/if}}
+            </span>
+          </div>
+          {{/with}}
+        </div>
+      </div>
+    </section>
+
+    <section class="form104-training">
+      <h3 class="form104-heading">Training</h3>
+      <div class="form104-box form104-skills">
+        <div class="form104-box-label form104-skills-header">
+          {{!-- The tooltips for this and the dice are added in scripts/agent-sheet.js. --}}
+          <span class="form104-failed-header" aria-label="Failed skill checks"><i class="fas fa-circle"></i></span>
+          <span class="form104-skills-title">Skill</span>
+          <span>Value</span>
+          {{#if canEdit}}
+          <a class="fas fa-pencil" data-action="form104EditSkills" data-tooltip="Special training, custom skills and features" aria-label="Special training, custom skills and features"></a>
+          {{/if}}
+        </div>
+
+        <div class="form104-skill-list">
+          <div class="form104-skill-group">
+            {{#each actor.system.sortedSkills as |skill|}}
+            {{!-- Three places to click: the dot, the name and the value. --}}
+            <div class="form104-skill {{#unless skill.proficiency}}form104-untrained{{/unless}}">
+              {{#if (eq skill.skillKind "typed")}}
+              {{> "modules/dg-form-104/templates/skill-row.hbs" skill=skill path=(concat "system.typedSkills." skill.key) label=skill.displayLabel}}
+              {{else}}
+              {{> "modules/dg-form-104/templates/skill-row.hbs" skill=skill path=(concat "system.skills." skill.key) label=(localizeWithFallback (concat "DG.Skills." skill.key) skill.label)}}
+              {{/if}}
+            </div>
+            {{/each}}
+          </div>
+
+          {{#if showSpecialTrainingSection}}
+          <div class="form104-skill-group">
+            <h4>{{localize "DG.Sheet.BlockHeaders.SpecialTraining"}}</h4>
+            {{#each specialTrainingRows as |training|}}
+            {{!-- The value belongs to the skill or statistic it uses, so it is not edited here. --}}
+            <div class="form104-skill">
+              <a class="form104-skill-name {{if_gt training.targetNumber 0 'rollable' 'not-rollable'}}"
+                data-action="roll" data-rolltype="special-training" data-key="{{training.key}}"
+                data-name="{{training.name}}" data-tooltip="{{training.tooltip}}">{{training.name}} ({{training.attributeLabel}})</a>
+              <span class="form104-skill-value {{training.rollTargetDisplayClass}}">{{training.targetNumber}}</span>
+            </div>
+            {{/each}}
+          </div>
+          {{/if}}
+          <p class="form104-no-match">No matching skills.</p>
+        </div>
+      </div>
+    </section>
+
+    {{!-- Not in the layout draft. Kept so that no Delta Green feature is lost. --}}
+    <div class="form104-actions">
+      <a class="action-pill" data-action="rollLuck"><i class="fas fa-dice"></i> {{localize "DG.RollLuck"}}</a>
+      {{#if canEdit}}
+      <a class="action-pill" data-action="exhaustAgent">{{localize "DG.Physical.Exhaust"}}</a>
+      <a class="action-pill" data-action="restAgent">{{localize "DG.Physical.Rest"}}</a>
+      <a class="action-pill" data-action="takeStimulants">{{localize "DG.Physical.Stimulants"}}</a>
+      {{/if}}
+      {{#if physicalUi.isExhausted}}
+      <label class="form104-penalty" data-tooltip="{{localize 'DG.Tooltip.Exhaustion'}}">
+        {{localize "DG.Physical.ExhaustionPenalty"}}
+        <input type="number" name="system.physical.exhaustedPenalty" value="{{physicalUi.displayPenalty}}" data-dtype="Number" min="-99" max="0">
+      </label>
+      <label data-tooltip="{{localize 'DG.Physical.Tooltip.SuppressExhaustion'}}">
+        <input type="checkbox" name="system.physical.suppressExhaustion"
+          {{checked physicalUi.suppressExhaustionChecked}} {{disabled physicalUi.suppressExhaustionInputDisabled}}>
+        Suppressed
+      </label>
+      {{/if}}
+    </div>
+
+    <div class="form104-training-tools">
+      <label class="form104-search">
+        {{!-- No "name", so Foundry does not try to save the search text to the Agent. --}}
+        <input type="text" id="{{actor.uuid}}.search" placeholder="Search skills" autocomplete="off">
+        <i class="fas fa-search"></i>
+      </label>
+      {{#if canEdit}}
+      <a class="form104-improve fas fa-dice {{#if hasFailedSkill}}form104-glow{{/if}}" data-action="applySkillImprovements" aria-label="Apply Skill Improvements"></a>
+      {{/if}}
+    </div>
+  </div>
+</div>

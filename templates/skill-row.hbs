@@ -1,0 +1,13 @@
+{{!-- One skill in the list. "path" is where the Agent stores it. --}}
+{{#if (and @root.canEdit (not skill.cannotBeImprovedByFailure))}}
+<a class="form104-mark" data-action="form104ToggleFailed" data-path="{{path}}.failure"
+  aria-label="{{#if skill.failure}}Remove the failed mark from{{else}}Mark as failed:{{/if}} {{label}}">
+  <i class="fas fa-circle {{#if skill.failure}}form104-failed{{/if}}"></i>
+</a>
+{{else}}
+<span class="form104-mark">{{#if skill.failure}}<i class="fas fa-circle form104-failed"></i>{{/if}}</span>
+{{/if}}
+<a class="form104-skill-name {{if_gt skill.proficiency 0 'rollable' 'not-rollable'}}"
+  data-action="roll" data-rolltype="skill" data-key="{{skill.key}}" data-tooltip="{{skill.tooltip}}">{{label}}</a>
+<input type="text" class="form104-skill-value {{skill.rollTargetDisplayClass}}" name="{{path}}.proficiency"
+  value="{{skill.proficiency}}" data-dtype="Number" aria-label="{{label}}" {{disabled skill.isCalculatedValue}}>
