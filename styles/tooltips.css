@@ -1,5 +1,5 @@
 /*
-  Our formatted tooltips, such as the ones on the statistics.
+  Our formatted tooltips, such as the ones on the statistics and HP.
 
   Foundry has one tooltip element, "#tooltip", for the whole screen. It gets our class only while
   it shows one of ours, so every other tooltip keeps its usual look. The colors that start with
@@ -9,6 +9,7 @@
 #tooltip.form104-tooltip {
   --form104-tooltip-roll: var(--form104-accent);
   --form104-tooltip-page: #d9b45b;
+  --form104-tooltip-step: #6fa8c9;
 
   box-sizing: border-box;
   width: 300px;
@@ -36,11 +37,18 @@
     display: flex;
     justify-content: space-between;
     margin: 0;
-    padding-bottom: 6px;
+    padding-bottom: 8px;
     border: 0;
-    border-bottom: 1px solid var(--form104-line);
+    border-bottom: 1px solid var(--form104-accent);
     color: inherit;
     font: 600 16px / 1.2 var(--font-primary, sans-serif);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* More space between the line and what follows it than between the other parts. */
+  h4 + h5 {
+    margin-top: 14px;
   }
 
   h5 {
@@ -82,7 +90,7 @@
   }
 
   /* Every colored bar has the same size and text. For a new kind, add a class that sets
-     "--bar-color", as the two below do. */
+     "--bar-color", as the ones below do. */
   .form104-tooltip-bar {
     display: flex;
     justify-content: space-between;
@@ -107,7 +115,11 @@
     --bar-color: var(--form104-tooltip-page);
   }
 
-  /* The list of effects that change the chance to roll. */
+  .form104-tooltip-step {
+    --bar-color: var(--form104-tooltip-step);
+  }
+
+  /* Numbers that belong to the part above, such as effects that change the chance to roll. */
   table {
     width: 100%;
     margin: 4px 0 0;
@@ -133,5 +145,6 @@
   &.form104-light {
     --form104-tooltip-roll: #4f7320;
     --form104-tooltip-page: #8a6414;
+    --form104-tooltip-step: #2b6a8e;
   }
 }

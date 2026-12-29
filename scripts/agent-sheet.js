@@ -19,7 +19,7 @@ import { createDGRollFromDataset } from "../../../systems/deltagreen/module/roll
 import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/melee-damage.js";
 import { collectRollTargetContributions } from "../../../systems/deltagreen/module/utils/roll-target-tooltip.js";
 import { DISORDER_OPTIONS, getDisorderLabel } from "../../../systems/deltagreen/module/profession/disorders.js";
-import STATISTIC_TEXT from "./statistic-text.js";
+import { ATTRIBUTE_TEXT, STATISTIC_TEXT } from "./tooltip-text.js";
 
 const MODULE_ID = "dg-form-104";
 const TEMPLATES = `modules/${MODULE_ID}/templates`;
@@ -183,33 +183,68 @@ class Form104AgentSheet extends DGAgentSheet {
     context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
     context.unnatural = [readItems(this.actor, "tome"), readItems(this.actor, "ritual")];
     context.hasUnnatural = context.unnatural.some((group) => group.items.length > 0);
-    context.statisticTooltips = await this.prepareStatisticTooltips();
+    context.tooltips = await this.prepareTooltips(context.hideBreakingPoint);
     return context;
   }
 
-  // The HTML of each statistic's tooltip, by its key, such as "str". Delta Green's own
+  // The HTML of each formatted tooltip, by name, such as "str" or "health". Delta Green's own
   // tooltips are left as they are, because its original sheet still uses them.
-  async prepareStatisticTooltips() {
+  async prepareTooltips(hideSanity) {
+    const { statistics, health, wp, sanity } = this.actor.system;
+    const canStep = this.isEditable; // Whether clicks change HP, WP and SAN. See setUpStepping.
     const tooltips = {};
-    // Active effects that change every statistic roll. Each has a "name" and a "modifier".
-    const effects = collectRollTargetContributions(this.actor, "system.rollTarget.statistics").map(
-      ({ name, modifier }) => ({ name, modifier: `${modifier > 0 ? "+" : "\u2212"}${Math.abs(modifier)}%` }),
-    );
-    for (const [key, statistic] of Object.entries(this.actor.system.statistics)) {
-      // Set up like a click would, without rolling, so the chance matches the one in chat.
-      const roll = createDGRollFromDataset({ rolltype: "stat", key }, { actor: this.actor });
-      tooltips[key] = await renderTemplate(`${TEMPLATES}/statistic-tooltip.hbs`, {
-        ...STATISTIC_TEXT[key],
-        label: `DG.Attributes.${key}`,
+    const add = async (key, text, values) => {
+      const data = { ...text, ...values };
+      if (!this.isEditable) data.note = "";
+      tooltips[key] = await renderTemplate(`${TEMPLATES}/tooltip.hbs`, data);
+    };
+
+    for (const [key, statistic] of Object.entries(statistics)) {
+      const label = game.i18n.localize(`DG.Attributes.${key}`);
+      await add(key, STATISTIC_TEXT[key], {
         value: statistic.effectiveValue,
         feature: statistic.distinguishing_feature?.trim(),
-        canRoll: statistic.x5 > 0,
-        baseChance: statistic.x5,
-        chance: roll.effectiveTarget,
-        effects,
+        cannotRoll: statistic.x5 <= 0,
+        roll: this.describeRoll(`Click to roll ${label} \u00d75`, { rolltype: "stat", key }, statistic.x5),
       });
     }
+
+    const { protection } = health;
+    await add("health", ATTRIBUTE_TEXT.health, {
+      value: `${health.value} / ${health.max}`,
+      rows: protection ? [{ name: "Damage stopped by armor", value: protection }] : [],
+      canStep,
+    });
+    await add("wp", ATTRIBUTE_TEXT.wp, { value: `${wp.value} / ${wp.max}`, canStep });
+
+    // A Delta Green setting can hide Sanity from players, so no number may give it away.
+    const sanityRoll = "Click SAN to roll";
+    await add("sanity", ATTRIBUTE_TEXT.sanity, {
+      value: hideSanity ? "???" : `${sanity.value} / ${sanity.max}`,
+      roll: hideSanity
+        ? { text: sanityRoll, chance: "???" }
+        : this.describeRoll(sanityRoll, { rolltype: "sanity" }, sanity.value),
+      canStep: canStep && !hideSanity,
+    });
+    await add("breakingPoint", ATTRIBUTE_TEXT.breakingPoint, {
+      value: hideSanity ? "???" : sanity.currentBreakingPoint,
+      ...(hideSanity && { note: "" }), // The arrows are hidden too.
+    });
     return tooltips;
+  }
+
+  // The green bar of a tooltip, and the active effects that change the roll. The roll is set up
+  // like a click would, without rolling, so the chance matches the one in chat.
+  describeRoll(text, dataset, baseChance) {
+    const field = dataset.rolltype === "stat" ? "statistics" : "sanity";
+    const effects = collectRollTargetContributions(this.actor, `system.rollTarget.${field}`);
+    const roll = createDGRollFromDataset(dataset, { actor: this.actor });
+    const rows = effects.map(({ name, modifier }) => ({
+      name,
+      value: `${modifier > 0 ? "+" : "\u2212"}${Math.abs(modifier)}%`,
+    }));
+    if (rows.length > 0) rows.unshift({ name: "Without effects", value: `${baseChance}%` });
+    return { text, chance: `${roll.effectiveTarget}%`, rows };
   }
 
   // The values for one row of the weapon list. The same roll that a click makes is set up

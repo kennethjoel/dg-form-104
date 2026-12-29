@@ -12,9 +12,9 @@
       {{!-- Clicking the name or the value rolls it. --}}
       <div class="form104-statistics-grid">
         {{#each actor.system.statistics as |statistic key|}}
-        {{!-- The tooltip is HTML from statistic-tooltip.hbs. Foundry shows it, and adds the class
+        {{!-- The tooltip is HTML from tooltip.hbs. Foundry shows it, and adds the class
              to it so that styles/tooltips.css applies. --}}
-        <div class="form104-box" data-tooltip="{{lookup @root.statisticTooltips key}}"
+        <div class="form104-box" data-tooltip="{{lookup @root.tooltips key}}"
           data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
           <label class="form104-box-label {{if_gt statistic.x5 0 'rollable' 'not-rollable'}}"
             data-action="roll" data-rolltype="stat" data-key="{{key}}">
@@ -38,8 +38,8 @@
            in scripts/agent-sheet.js. --}}
       <div class="form104-attributes-body">
         <div class="form104-attributes-grid">
-          <div class="form104-box">
-            <label class="form104-box-label" data-tooltip="{{localize 'DG.Attributes.Tooltip.HP'}}">
+          <div class="form104-box" data-tooltip="{{tooltips.health}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
+            <label class="form104-box-label">
               {{localize "DG.Attributes.HP"}}
               {{#if actor.system.health.protection}}
               <span>({{actor.system.health.protection}} <i class="fas fa-shield-alt"></i>)</span>
@@ -47,25 +47,22 @@
             </label>
             <div class="form104-box-value form104-split">
               <a class="form104-current" data-attribute="health" aria-label="Current HP">{{actor.system.health.value}}</a>
-              <div class="max-resource-value {{actor.system.health.maxDisplayClass}}"
-                data-tooltip="{{localize 'DG.Tooltip.MaximumHP'}}">{{actor.system.health.max}}</div>
+              <div class="max-resource-value {{actor.system.health.maxDisplayClass}}">{{actor.system.health.max}}</div>
             </div>
           </div>
 
-          <div class="form104-box">
-            <label class="form104-box-label" data-tooltip="{{localize 'DG.Attributes.Tooltip.WP'}}">
+          <div class="form104-box" data-tooltip="{{tooltips.wp}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
+            <label class="form104-box-label">
               {{localize "DG.Attributes.WP"}}
             </label>
             <div class="form104-box-value form104-split">
               <a class="form104-current" data-attribute="wp" aria-label="Current WP">{{actor.system.wp.value}}</a>
-              <div class="max-resource-value {{actor.system.wp.maxDisplayClass}}"
-                data-tooltip="{{localize 'DG.Tooltip.MaximumWP'}}">{{actor.system.wp.max}}</div>
+              <div class="max-resource-value {{actor.system.wp.maxDisplayClass}}">{{actor.system.wp.max}}</div>
             </div>
           </div>
 
-          <div class="form104-box">
-            <label class="form104-box-label rollable" data-action="roll" data-rolltype="sanity"
-              data-tooltip="{{localize 'DG.Attributes.Tooltip.SAN'}}">
+          <div class="form104-box" data-tooltip="{{tooltips.sanity}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="RIGHT">
+            <label class="form104-box-label rollable" data-action="roll" data-rolltype="sanity">
               {{localize "DG.Attributes.SAN"}}
             </label>
             <div class="form104-box-value form104-split">
@@ -75,9 +72,8 @@
               <div class="max-resource-value">???</div>
               {{else}}
               <a class="form104-current {{actor.system.sanity.rollTargetDisplayClass}} {{#if actor.system.sanity.breakingPointHit}}form104-breaking-point-hit{{/if}}"
-                data-attribute="sanity" data-tooltip="{{actor.system.sanity.tooltip}}" aria-label="Current SAN">{{actor.system.sanity.value}}</a>
-              <div class="max-resource-value {{actor.system.sanity.maxDisplayClass}}"
-                data-tooltip="{{localize 'DG.Tooltip.MaximumSanity'}}">{{actor.system.sanity.max}}</div>
+                data-attribute="sanity" aria-label="Current SAN">{{actor.system.sanity.value}}</a>
+              <div class="max-resource-value {{actor.system.sanity.maxDisplayClass}}">{{actor.system.sanity.max}}</div>
               {{/if}}
             </div>
           </div>
