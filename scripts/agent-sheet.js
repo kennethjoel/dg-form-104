@@ -1,13 +1,15 @@
-// The rearranged Agent sheet, and the window for editing skills.
+// The rearranged Agent sheet, and its windows for editing skills and for resting.
 //
 // Both build on Delta Green's own sheet. Rolling, resting, improving skills and
 // saving are still Delta Green's code. This file only changes which HTML is shown
 // and adds the search box and the edit window.
 
 // Delta Green does not offer its sheet class to modules, so it is imported by file
-// path. If a Delta Green update moves this file, only this script stops working:
+// path. If a Delta Green update moves one of these files, only this script stops working:
 // Agents fall back to Delta Green's original sheet.
 import DGAgentSheet from "../../../systems/deltagreen/module/sheets/agent-sheet.js";
+import { applyStimulantEffect } from "../../../systems/deltagreen/module/active-effect/runtime/stimulant-effect.js";
+import createAgentResourceChatMessage from "../../../systems/deltagreen/module/chat/resource-chat.js";
 
 const TEMPLATES = "modules/dg-form-104/templates";
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -21,6 +23,7 @@ class Form104AgentSheet extends DGAgentSheet {
     position: { width: 920, height: 410 },
     actions: {
       form104EditSkills: Form104AgentSheet.openSkillEditor,
+      form104OpenRest: Form104AgentSheet.openRestWindow,
       form104ToggleFailed: Form104AgentSheet.toggleFailed,
     },
   };
@@ -150,6 +153,11 @@ class Form104AgentSheet extends DGAgentSheet {
     this.skillEditor ??= new Form104SkillEditor({ document: this.actor });
     this.skillEditor.render({ force: true });
   }
+
+  static openRestWindow() {
+    this.restWindow ??= new Form104RestWindow({ document: this.actor });
+    this.restWindow.render({ force: true });
+  }
 }
 
 // The window behind the pencil icon. DocumentSheetV2 redraws it when the Agent changes.
@@ -189,6 +197,60 @@ class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   static runSheetAction(event, target) {
     const { sheet } = this.document;
     return sheet.options.actions[target.dataset.action].call(sheet, event, target);
+  }
+}
+
+// The window behind the Rest button: a normal rest, or one of two kinds of stimulants.
+class Form104RestWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 460, height: "auto" },
+    sheetConfig: false,
+    actions: {
+      form104Rest: Form104RestWindow.rest,
+      form104Stimulants: Form104RestWindow.takeStimulants,
+    },
+  };
+
+  static PARTS = {
+    rest: { template: `${TEMPLATES}/rest-window.hbs` },
+  };
+
+  get title() {
+    return `Rest: ${this.document.name}`;
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    context.actor = this.document;
+    context.isExhausted = this.document.system.physical.exhausted;
+    return context;
+  }
+
+  // A normal rest is entirely Delta Green's: the roll, the changes and the chat message.
+  static async rest(event, target) {
+    const { sheet } = this.document;
+    await this.close(); // First, so that a double click cannot rest twice.
+    return sheet.options.actions.restAgent.call(sheet, event, target);
+  }
+
+  // Delta Green's version opens its own window to ask which kind. That was just answered
+  // here, so this repeats only what it does afterwards, using Delta Green's functions.
+  static async takeStimulants(event, target) {
+    const actor = this.document;
+    if (!actor.system.physical.exhausted) return;
+    const { formula, message } = target.dataset;
+    await this.close();
+
+    const roll = await new Roll(formula).evaluate();
+    const hours = await applyStimulantEffect(actor, roll.total);
+    await createAgentResourceChatMessage({
+      actor,
+      token: actor.sheet.token,
+      roll,
+      rollLabelKey: message,
+      i18nData: { hours },
+    });
   }
 }
 

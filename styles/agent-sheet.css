@@ -115,52 +115,16 @@
     text-transform: none;
   }
 
-  .horizontal-bar-section-divider.skills-header .skills-header-title {
-    justify-self: start;
-  }
-
   .tab.effects .effect-header .effect-label {
     text-align: left;
   }
 
-  /* ---- Left column ---- */
-
-  .flex-mid-border,
-  .resource-outer-grid-1col {
-    border: 1px solid var(--form104-line);
-    border-radius: 3px;
-  }
-
-  .max-resource-value,
-  .exhausted-section input[type="number"],
   .wounds {
     border-color: var(--form104-line);
   }
 
-  .left-bar-section-divider {
-    border-top-color: var(--form104-line);
-  }
-
-  .adapted-label,
-  .exhausted-section input[type="number"]:not(.is-inactive) {
+  .adapted-label {
     color: var(--form104-danger);
-  }
-
-  /* ---- Skills ---- */
-
-  .agent-skills-columns {
-    column-gap: 16px;
-  }
-
-  /* One line under each skill instead of a box around it. */
-  .skill-row {
-    border: none;
-    border-bottom: 1px solid var(--form104-line);
-    border-radius: 0;
-  }
-
-  .skill-row:hover {
-    background: var(--form104-accent-soft);
   }
 
   /* ---- Text, lists and buttons ---- */
@@ -188,8 +152,7 @@
     font-weight: 500;
   }
 
-  .action-pill:hover,
-  &.custom-skills-edit-mode .custom-skills-edit-toggle {
+  .action-pill:hover {
     border-color: var(--form104-accent);
     background: var(--form104-accent-soft);
   }

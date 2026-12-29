@@ -18,11 +18,12 @@ Hooks.once("init", () => {
   });
 });
 
-// Foundry names render hooks after the window's class. These two are our own classes,
+// Foundry names render hooks after the window's class. These are our own classes,
 // from scripts/agent-sheet.js, so Delta Green's original sheet is left alone. They run
 // when a window opens and each time it updates.
 Hooks.on("renderForm104AgentSheet", addTheme);
 Hooks.on("renderForm104SkillEditor", addTheme); // The skill editing window.
+Hooks.on("renderForm104RestWindow", addTheme); // The rest window.
 
 function addTheme(sheet) {
   addToggleButton(sheet);

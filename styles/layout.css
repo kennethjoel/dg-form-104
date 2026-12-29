@@ -33,6 +33,12 @@
     text-transform: uppercase;
   }
 
+  /* Something that has no effect right now. */
+  .form104-disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
   .form104-actions {
     display: flex;
     flex-wrap: wrap;
@@ -238,12 +244,6 @@
     min-height: 0;
   }
 
-  .form104-columns > .form104-actions {
-    grid-column: 1 / 3;
-    flex-wrap: nowrap;
-    white-space: nowrap;
-  }
-
   .form104-statistics-grid {
     display: grid;
     grid-template-columns: repeat(3, var(--form104-square));
@@ -431,8 +431,10 @@
     --input-border-color: transparent;
   }
 
-  .form104-untrained input.form104-skill-value {
-    --input-text-color: var(--form104-text-muted);
+  /* "!important" because Foundry or Carolingian UI also colors inputs. The ":not" skips
+     values that Delta Green colors because an effect such as exhaustion changed them. */
+  .form104-untrained input.form104-skill-value:not([class*="ae-mod"]) {
+    color: var(--form104-text-muted) !important;
   }
 
   input.form104-skill-value:hover:enabled,
@@ -498,26 +500,88 @@
     color: var(--form104-accent);
   }
 
-  .form104-penalty {
-    color: var(--form104-danger);
-  }
+  /* ---- Luck, rest and exhaustion ---- */
 
-  .form104-actions label {
+  /* The row under the boxes. Luck is as wide as Statistics, the rest as wide as Attributes. */
+  .form104-condition {
     display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 12px;
+    gap: var(--form104-gap);
   }
 
-  .form104-actions input[type="number"] {
-    width: 48px;
-    height: 24px;
-    padding: 0 4px;
+  .form104-button {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    border: 1px solid var(--form104-line);
+    border-radius: var(--form104-radius);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  a.form104-button:hover,
+  .form104-split-button > a[data-action]:hover {
+    background: var(--form104-accent-soft);
+  }
+
+  .form104-luck:hover {
+    border-color: var(--form104-accent);
+    box-shadow: 0 0 10px 3px color-mix(in srgb, var(--form104-accent) 45%, transparent);
+  }
+
+  /* A name on the left and its value on the right, with a line between them. */
+  .form104-split-button {
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .form104-split-button > * {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+  }
+
+  .form104-split-button > :last-child {
+    flex: 0 0 40px;
+    padding: 0;
+    border-left: 1px solid var(--form104-line);
+  }
+
+  .form104-split-button input[type="checkbox"] {
+    margin: 0;
+  }
+
+  /* "!important" because Foundry or Carolingian UI also colors inputs. */
+  input.form104-penalty {
+    --input-background-color: transparent;
+    --input-border-color: transparent;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    color: var(--form104-danger) !important;
+    font-size: 13px;
+    font-weight: 600;
     text-align: center;
+    appearance: textfield; /* No up and down arrows, together with the rule below. */
+  }
+
+  input.form104-penalty::-webkit-inner-spin-button {
+    display: none;
+  }
+
+  input.form104-penalty:hover:enabled,
+  input.form104-penalty:focus {
+    --input-background-color: var(--form104-field);
   }
 }
 
-/* ---- The edit window ---- */
+/* ---- The edit and rest windows ---- */
 
 .deltagreen.agent-sheet.form104-editor {
   /* Undo the two columns that Delta Green gives every Agent sheet. */
@@ -561,5 +625,24 @@
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
+  }
+
+  /* The choices on the left and their rules on the right. */
+  .form104-rest {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .form104-rest .action-pill {
+    margin: 0;
+    padding: 6px 10px;
+    text-align: center;
+  }
+
+  .form104-rest .form104-rest-note {
+    grid-column: 1 / -1;
+    font-style: italic;
   }
 }
