@@ -17,6 +17,8 @@ import createAgentResourceChatMessage, {
 import { createDGRollChatMessage } from "../../../systems/deltagreen/module/chat/dg-chat-card.js";
 import { createDGRollFromDataset } from "../../../systems/deltagreen/module/roll/roll.js";
 import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/melee-damage.js";
+import { DISORDER_OPTIONS, getDisorderLabel } from "../../../systems/deltagreen/module/profession/disorders.js";
+import { prepareProseMirrorInput } from "../../../systems/deltagreen/module/utils/rich-text.js";
 
 const TEMPLATES = "modules/dg-form-104/templates";
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -25,6 +27,35 @@ const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api
 function runSheetAction(event, target) {
   const { sheet } = this.document;
   return sheet.options.actions[target.dataset.action].call(sheet, event, target);
+}
+
+// Splits an Agent's motivations and disorders into two lists. Delta Green stores both in the
+// same item: a disorder is written on the motivation that it replaced, which is then crossed
+// out. A disorder that replaced nothing carries our own mark ("flag"), so that it does not
+// show up as a motivation too.
+function readPsychology(actor) {
+  const items = actor.itemTypes.motivation.map((item) => {
+    const { crossedOut, disorder, acuteEpisode } = item.system;
+    return {
+      id: item.id,
+      name: item.name,
+      isLost: crossedOut,
+      disorder: crossedOut ? getDisorderLabel(disorder) : "",
+      isAcute: acuteEpisode,
+      replacedNothing: Boolean(item.flags?.["dg-form-104"]?.replacedNothing),
+    };
+  });
+  return {
+    motivations: items.filter((item) => !(item.disorder && item.replacedNothing)),
+    disorders: items
+      .filter((item) => item.disorder)
+      .map((item) => ({
+        id: item.id,
+        name: item.disorder,
+        replaced: item.replacedNothing ? "" : item.name,
+        isAcute: item.isAcute,
+      })),
+  };
 }
 
 // "extends" means: everything DGAgentSheet does, except what is changed below.
@@ -42,6 +73,9 @@ class Form104AgentSheet extends DGAgentSheet {
       form104EditItems: Form104AgentSheet.openItemEditor,
       form104OpenProject: Form104AgentSheet.openProjectWindow,
       form104OpenFirstAid: Form104AgentSheet.openFirstAidWindow,
+      form104EditNotes: Form104AgentSheet.openNotesWindow,
+      form104EditPsychology: Form104AgentSheet.openPsychologyWindow,
+      form104OpenLandscapes: Form104AgentSheet.openLandscapesWindow,
       form104OpenRest: Form104AgentSheet.openRestWindow,
       form104ToggleFailed: Form104AgentSheet.toggleFailed,
     },
@@ -74,7 +108,9 @@ class Form104AgentSheet extends DGAgentSheet {
         ".form104-bond-list",
         ".form104-weapon-list",
         ".form104-armor-list",
-        ".form104-personal",
+        ".form104-notes",
+        ".form104-motivation-list",
+        ".form104-disorder-list",
       ],
     },
   };
@@ -95,7 +131,12 @@ class Form104AgentSheet extends DGAgentSheet {
     // Makes the dice glow. True while at least one skill has a red dot.
     context.hasFailedSkill = this.actor.system.sortedSkills.some((skill) => skill.failure);
     // Delta Green's sheet already adds "bonds".
-    context.motivations = this.actor.itemTypes.motivation;
+    Object.assign(context, readPsychology(this.actor)); // Adds "motivations" and "disorders".
+    // Turns links to other documents in the notes into something to click.
+    context.notes = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
+      this.actor.system.physical.description ?? "",
+      { rollData: this.actor.getRollData(), relativeTo: this.actor },
+    );
     // Delta Green's sheet has already sorted "actor.weapons".
     context.weapons = this.actor.weapons.map((item) => this.prepareWeapon(item));
     return context;
@@ -316,6 +357,21 @@ class Form104AgentSheet extends DGAgentSheet {
   static openFirstAidWindow() {
     this.firstAidWindow ??= new Form104FirstAidWindow({ document: this.actor });
     this.firstAidWindow.render({ force: true });
+  }
+
+  static openNotesWindow() {
+    this.notesWindow ??= new Form104NotesWindow({ document: this.actor });
+    this.notesWindow.render({ force: true });
+  }
+
+  static openPsychologyWindow() {
+    this.psychologyWindow ??= new Form104PsychologyWindow({ document: this.actor });
+    this.psychologyWindow.render({ force: true });
+  }
+
+  static openLandscapesWindow() {
+    this.landscapesWindow ??= new Form104LandscapesWindow({ document: this.actor });
+    this.landscapesWindow.render({ force: true });
   }
 
   static openRestWindow() {
@@ -737,6 +793,144 @@ class Form104RestWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
       rollLabelKey: message,
       i18nData: { hours },
     });
+  }
+}
+
+// The window behind the pencil beside Notes, with Foundry's text editor.
+class Form104NotesWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor", "form104-notes-window"],
+    position: { width: 600, height: 440 },
+    window: { resizable: true },
+    sheetConfig: false,
+    // The editor's own save button counts as a change.
+    form: { handler: Form104NotesWindow.save, submitOnChange: true, closeOnSubmit: false },
+  };
+
+  static PARTS = {
+    editor: { template: `${TEMPLATES}/notes-window.hbs` },
+  };
+
+  get title() {
+    return `Notes: ${this.document.name}`;
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    context.editor = await prepareProseMirrorInput(this.document, "physical.description", { toggled: false });
+    return context;
+  }
+
+  // The window would normally redraw when the Agent changes, such as when they lose HP, and
+  // text that is not saved yet would be lost. Drawing no parts leaves the editor alone.
+  _configureRenderOptions(options) {
+    super._configureRenderOptions(options);
+    if (!options.isFirstRender) options.parts = [];
+  }
+
+  static async save(event, form, formData) {
+    await this.document.update({
+      "system.physical.description": formData.object["system.physical.description"],
+    });
+  }
+
+  // Closing the window saves too.
+  async _preClose(options) {
+    await super._preClose(options);
+    const editor = this.element.querySelector("prose-mirror");
+    if (this.isEditable && editor?.isDirty()) {
+      await this.document.update({ "system.physical.description": editor.value });
+    }
+  }
+}
+
+// The window behind the pencil beside Psychology, for motivations and disorders.
+class Form104PsychologyWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 460, height: "auto" },
+    sheetConfig: false,
+    actions: {
+      itemAction: runSheetAction,
+      form104RemoveDisorder: Form104PsychologyWindow.removeDisorder,
+    },
+    form: { handler: Form104PsychologyWindow.addDisorder, submitOnChange: false, closeOnSubmit: false },
+  };
+
+  static PARTS = {
+    psychology: { template: `${TEMPLATES}/psychology-window.hbs` },
+  };
+
+  get title() {
+    return `Psychology: ${this.document.name}`;
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    Object.assign(context, readPsychology(this.document));
+    context.suggestions = DISORDER_OPTIONS.map(({ labelKey }) => game.i18n.localize(labelKey));
+    context.listId = `${this.id}-disorders`;
+
+    // The window redraws when the Agent changes. Keep what was already filled in.
+    for (const name of ["disorder", "replaces"]) {
+      context[name] = this.element?.querySelector(`[name=${name}]`)?.value;
+    }
+    return context;
+  }
+
+  static async addDisorder(event, form, formData) {
+    const actor = this.document;
+    const disorder = formData.object.disorder.trim();
+    const { replaces } = formData.object;
+    const motivation = actor.items.get(replaces);
+    if (!disorder || !(motivation || replaces === "none")) return;
+    form.querySelector("[name=disorder]").value = ""; // Ready for the next one.
+    form.querySelector("[name=replaces]").value = "";
+
+    if (motivation) {
+      await motivation.update({ "system.crossedOut": true, "system.disorder": disorder });
+      return;
+    }
+    await actor.createEmbeddedDocuments("Item", [
+      {
+        name: disorder,
+        type: "motivation",
+        system: { crossedOut: true, disorder },
+        flags: { "dg-form-104": { replacedNothing: true } },
+      },
+    ]);
+  }
+
+  // Brings back the motivation that the disorder replaced, if there was one.
+  static async removeDisorder(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
+    if (item.flags?.["dg-form-104"]?.replacedNothing) await item.delete();
+    else await item.update({ "system.crossedOut": false, "system.disorder": "", "system.acuteEpisode": false });
+  }
+}
+
+// The window for Delta Green's Impossible Landscapes fields. Without a "handler", Foundry
+// saves the fields to the Agent itself.
+class Form104LandscapesWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 400, height: "auto" },
+    sheetConfig: false,
+    form: { submitOnChange: true, closeOnSubmit: false },
+  };
+
+  static PARTS = {
+    landscapes: { template: `${TEMPLATES}/landscapes-window.hbs` },
+  };
+
+  get title() {
+    return `Impossible Landscapes: ${this.document.name}`;
+  }
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    context.actor = this.document;
+    return context;
   }
 }
 

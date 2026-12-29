@@ -11,7 +11,7 @@ Carolingian UI is optional. When it is active, the sheet uses its font.
 | `styles/agent-sheet.css` | The look. Both sets of colors are at the top. |
 | `styles/layout.css` | Where things sit on the rearranged sheet and in its small windows. |
 | `scripts/main.js` | The title bar icon, and remembering which theme each player chose. |
-| `scripts/agent-sheet.js` | The rearranged sheet, the skill, weapon, armor and Bond lists, and the small windows. |
+| `scripts/agent-sheet.js` | The rearranged sheet, the skill, weapon, armor, Bond, motivation and disorder lists, and the small windows. |
 | `templates/` | The HTML that the sheet and its windows are filled in from. |
 
 ## Install for development (Windows)

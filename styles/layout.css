@@ -826,22 +826,133 @@
 /* ---- Personal tab ---- */
 
 .deltagreen.agent-sheet.form104-sheet {
-  /* Delta Green's tab sits inside ours, so that both parts scroll as one. */
-  .form104-personal .tab {
-    height: auto;
+  /* Three columns, with the notes taking all extra width. Players with limited access do
+     not get the third column, so the notes fill its place. */
+  .form104-personal.active {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 262px minmax(0, 1fr);
+    grid-auto-columns: 262px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 22px;
+    min-height: 0;
     padding: 0;
     border: none;
     overflow: visible;
   }
 
-  .form104-personal .form104-acute {
+  .form104-personal > section {
     display: flex;
-    flex: 0 0 124px;
-    align-items: center;
-    justify-content: center;
+    grid-row: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
   }
 
-  .form104-acute input {
+  .form104-personal .form104-box {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .form104-personal .form104-button {
+    flex: none;
+  }
+
+  /* One row for each detail, with its name on green. */
+  .form104-background label {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 92px minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .form104-background label + label {
+    border-top: 1px solid var(--form104-line);
+  }
+
+  .form104-background span {
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    border-right: 1px solid var(--form104-line);
+    background: var(--form104-header);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .form104-background input {
+    --input-background-color: transparent;
+    --input-border-color: transparent;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .form104-background input:hover:enabled,
+  .form104-background input:focus {
+    --input-background-color: var(--form104-field);
+  }
+
+  .form104-notes {
+    flex: 1;
+    min-height: 0;
+    padding: 8px 12px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.45;
+    user-select: text;
+  }
+
+  .form104-notes > :first-child {
+    margin-top: 0;
+  }
+
+  /* 25px is the green bar. At the default size, three motivations and two disorders fit. */
+  .form104-personal .form104-motivations {
+    flex: 3 1 25px;
+  }
+
+  .form104-personal .form104-disorders {
+    flex: 2 1 25px;
+    margin-top: 2px; /* Makes the space between the two boxes 10px, as on the other tabs. */
+  }
+
+  .form104-psychology-row {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 12px;
+  }
+
+  .form104-box-label.form104-psychology-row {
+    box-sizing: border-box;
+    height: 24px;
+  }
+
+  li.form104-psychology-row {
+    height: 27px;
+    margin: 0;
+    border: none;
+    font-size: 13px;
+  }
+
+  li.form104-psychology-row:hover {
+    background: var(--form104-accent-soft);
+  }
+
+  .form104-psychology-row .form104-item-name {
+    flex: 1;
+  }
+
+  .form104-psychology-row input {
+    flex: none;
     margin: 0;
   }
 }
@@ -926,7 +1037,36 @@
     display: none;
   }
 
-  .form104-editor-body button {
+  .form104-editor-body small {
+    margin-left: 6px;
+    color: var(--form104-text-muted);
+    font-size: 12px;
+  }
+
+  .form104-editor-row input[type="checkbox"] {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  /* The text editor fills its window. */
+  .form104-notes-body {
+    height: 100%;
+  }
+
+  .form104-notes-body prose-mirror {
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Undo the look of explanations for paragraphs that belong to the notes. */
+  .form104-notes-body prose-mirror p {
+    margin: 0 0 8px;
+    color: inherit;
+    font-size: 13px;
+  }
+
+  .form104-editor-body button[type="submit"] {
     width: auto;
     height: auto;
     min-height: 0;

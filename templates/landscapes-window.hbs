@@ -1,0 +1,22 @@
+{{!-- Delta Green's fields for the Impossible Landscapes campaign. Foundry saves each one to
+     the Agent when it changes, using its "name". --}}
+<div class="form104-editor-body">
+  {{#with actor.system.corruption}}
+  <label class="form104-editor-row">
+    <span class="form104-editor-name">{{localize "DG.ImpossibleLanscapes.Gift"}}</span>
+    <input type="text" name="system.corruption.gift" value="{{gift}}">
+  </label>
+  <label class="form104-editor-row">
+    <span class="form104-editor-name">{{localize "DG.ImpossibleLanscapes.Insight"}}</span>
+    <input type="text" name="system.corruption.insight" value="{{insight}}">
+  </label>
+  <label class="form104-editor-row form104-value-row">
+    <span class="form104-editor-name">Corruption</span>
+    <input type="number" name="system.corruption.value" value="{{value}}" step="1">
+  </label>
+  <label class="form104-editor-row">
+    <span class="form104-editor-name">Has seen the Yellow Sign</span>
+    <input type="checkbox" name="system.corruption.haveSeenTheYellowSign" {{checked haveSeenTheYellowSign}}>
+  </label>
+  {{/with}}
+</div>
