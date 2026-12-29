@@ -6,7 +6,7 @@
     </h3>
     <div class="form104-box form104-skills">
       <div class="form104-box-label form104-skills-header">
-        {{!-- The tooltips for this and the dice are added in scripts/agent-sheet.js. --}}
+        {{!-- The tooltips for this and the buttons below the list are added in scripts/agent-sheet.js. --}}
         <span class="form104-failed-header" aria-label="Failed skill checks"><i class="fas fa-circle"></i></span>
         <span class="form104-skills-title">Skill</span>
         <span>Value</span>
@@ -51,8 +51,9 @@
       <input type="text" id="{{actor.uuid}}.search-skills" placeholder="Search skills" autocomplete="off">
       <i class="fas fa-search"></i>
     </label>
+    <a class="form104-tool form104-hide-zero fas fa-eye-slash" data-action="form104ToggleZeroSkills" aria-label="Hide or show skills at 0"></a>
     {{#if canEdit}}
-    <a class="form104-improve fas fa-dice {{#if hasFailedSkill}}form104-glow{{/if}}" data-action="applySkillImprovements" aria-label="Apply Skill Improvements"></a>
+    <a class="form104-tool form104-improve fas fa-dice {{#if hasFailedSkill}}form104-glow{{/if}}" data-action="applySkillImprovements" aria-label="Apply Skill Improvements"></a>
     {{/if}}
   </div>
 </div>

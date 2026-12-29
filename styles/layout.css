@@ -705,7 +705,7 @@
     display: flex;
     flex: 0 0 30px;
     align-items: center;
-    gap: 14px;
+    gap: 7px;
   }
 
   .form104-search {
@@ -728,18 +728,32 @@
     pointer-events: none;
   }
 
-  .form104-improve {
-    font-size: 22px;
+  /* The small buttons beside the search box. */
+  .form104-tool {
+    flex: none;
+    width: 20px;
+    padding: 2.5px 0; /* Makes them as tall as they are wide. */
+    font-size: 15px;
+    line-height: 1;
+    text-align: center;
+  }
+
+  .form104-hide-zero:not(.form104-on, :hover) {
+    color: var(--form104-text-muted);
+  }
+
+  .form104-hide-zero.form104-on {
+    color: var(--form104-accent);
   }
 
   /* Shown while a skill has a red dot. It does not move, so it costs nothing to draw. */
   .form104-glow {
     border-radius: 50%;
     background: color-mix(in srgb, var(--form104-accent) 45%, transparent);
-    box-shadow: 0 0 10px 8px color-mix(in srgb, var(--form104-accent) 45%, transparent);
+    box-shadow: 0 0 5px 3px color-mix(in srgb, var(--form104-accent) 45%, transparent);
   }
 
-  .form104-improve:hover {
+  .form104-tool:hover {
     color: var(--form104-accent);
   }
 

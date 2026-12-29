@@ -19,7 +19,11 @@ import { createDGRollFromDataset } from "../../../systems/deltagreen/module/roll
 import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/melee-damage.js";
 import { DISORDER_OPTIONS, getDisorderLabel } from "../../../systems/deltagreen/module/profession/disorders.js";
 
-const TEMPLATES = "modules/dg-form-104/templates";
+const MODULE_ID = "dg-form-104";
+const TEMPLATES = `modules/${MODULE_ID}/templates`;
+const HIDE_ZERO_SKILLS = "hideZeroSkills"; // The name of a setting, registered at the end of this file.
+// The tabs from left to right, by Delta Green's names. "motivations" is Bonds and "gear" is Equipment.
+const TAB_ORDER = ["skills", "motivations", "combat", "gear", "personal", "effects"];
 const { DocumentSheetV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 // Used by the small windows: hands a click over to the same action on the Agent's sheet.
@@ -41,7 +45,7 @@ function readPsychology(actor) {
       isLost: crossedOut,
       disorder: crossedOut ? getDisorderLabel(disorder) : "",
       isAcute: acuteEpisode,
-      replacedNothing: Boolean(item.flags?.["dg-form-104"]?.replacedNothing),
+      replacedNothing: Boolean(item.flags?.[MODULE_ID]?.replacedNothing),
     };
   });
   return {
@@ -78,6 +82,7 @@ class Form104AgentSheet extends DGAgentSheet {
       form104OpenLandscapes: Form104AgentSheet.openLandscapesWindow,
       form104OpenRest: Form104AgentSheet.openRestWindow,
       form104ToggleFailed: Form104AgentSheet.toggleFailed,
+      form104ToggleZeroSkills: Form104AgentSheet.toggleZeroSkills,
     },
   };
 
@@ -159,11 +164,16 @@ class Form104AgentSheet extends DGAgentSheet {
     };
   }
 
-  // Names one tab differently from the original sheet, because only Bonds are left in it.
+  // Puts the tabs in our order. Names one differently from the original sheet, because only
+  // Bonds are left in it.
   _prepareTabs(group) {
     const tabs = super._prepareTabs(group);
     if (tabs.motivations) tabs.motivations.label = "Bonds";
-    return tabs;
+    // Foundry also asks for groups without these tabs, and players with limited access only
+    // get one. A tab that is not in the list goes first instead of disappearing.
+    return Object.fromEntries(
+      Object.entries(tabs).sort(([a], [b]) => TAB_ORDER.indexOf(a) - TAB_ORDER.indexOf(b)),
+    );
   }
 
   // Runs each time the sheet is drawn.
@@ -185,6 +195,12 @@ class Form104AgentSheet extends DGAgentSheet {
       "<strong>Apply Skill Improvements</strong><br>Use at the end of a session. " +
         "Raises every skill with a red dot, then clears the dots. " +
         "You can review the list before anything changes.",
+    );
+
+    this.addTooltip(
+      ".form104-hide-zero",
+      "<strong>Hide skills at 0</strong><br>Click to hide or show them. Searching still finds " +
+        "them, and a skill with a red dot always stays in the list.",
     );
 
     this.addTooltip(
@@ -393,13 +409,21 @@ class Form104AgentSheet extends DGAgentSheet {
     if (element) element.dataset.tooltip = text;
   }
 
-  // Hides rows that do not match. The sheet is not redrawn, so typing stays fast.
+  // Hides rows that do not match. The sheet is not redrawn, so typing stays fast. Without a
+  // search, it also hides the skills at 0 if the player chose that.
   filterRows(tab, searchText) {
     const text = searchText.trim().toLowerCase();
+    const hidesZero = game.settings.get(MODULE_ID, HIDE_ZERO_SKILLS);
     for (const row of tab.querySelectorAll(".form104-skill")) {
       const name = row.querySelector(".form104-skill-name").textContent;
-      row.hidden = !name.toLowerCase().includes(text);
+      const isZero = row.matches(".form104-untrained:not(:has(.form104-failed))");
+      row.hidden = text ? !name.toLowerCase().includes(text) : hidesZero && isZero;
     }
+    tab.querySelector(".form104-hide-zero")?.classList.toggle("form104-on", hidesZero);
+  }
+
+  static toggleZeroSkills() {
+    game.settings.set(MODULE_ID, HIDE_ZERO_SKILLS, !game.settings.get(MODULE_ID, HIDE_ZERO_SKILLS));
   }
 
   // Adds or removes a red dot. "path" is where the Agent stores the mark for that skill.
@@ -934,7 +958,7 @@ class Form104PsychologyWindow extends HandlebarsApplicationMixin(DocumentSheetV2
         name: disorder,
         type: "motivation",
         system: { crossedOut: true, disorder },
-        flags: { "dg-form-104": { replacedNothing: true } },
+        flags: { [MODULE_ID]: { replacedNothing: true } },
       },
     ]);
   }
@@ -942,7 +966,7 @@ class Form104PsychologyWindow extends HandlebarsApplicationMixin(DocumentSheetV2
   // Brings back the motivation that the disorder replaced, if there was one.
   static async removeDisorder(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]").dataset.itemId);
-    if (item.flags?.["dg-form-104"]?.replacedNothing) await item.delete();
+    if (item.flags?.[MODULE_ID]?.replacedNothing) await item.delete();
     else await item.update({ "system.crossedOut": false, "system.disorder": "", "system.acuteEpisode": false });
   }
 }
@@ -975,7 +999,21 @@ class Form104LandscapesWindow extends HandlebarsApplicationMixin(DocumentSheetV2
 // Offer the sheet to Foundry and use it by default for Agents. The original stays
 // available from the sheet's three-dot menu, under the sheet configuration.
 Hooks.once("init", () => {
-  foundry.documents.collections.Actors.registerSheet("dg-form-104", Form104AgentSheet, {
+  game.settings.register(MODULE_ID, HIDE_ZERO_SKILLS, {
+    name: "Hide skills at 0",
+    scope: "client", // Saved in this player's browser, for every Agent they open.
+    config: false, // Hidden from the settings window. The button on the Skills tab changes it.
+    type: Boolean,
+    default: false,
+    onChange: () => {
+      for (const app of foundry.applications.instances.values()) {
+        const tab = app instanceof Form104AgentSheet && app.element?.querySelector(".tab.skills");
+        if (tab) app.filterRows(tab, app.searchText.skills);
+      }
+    },
+  });
+
+  foundry.documents.collections.Actors.registerSheet(MODULE_ID, Form104AgentSheet, {
     types: ["agent"],
     makeDefault: true,
     themes: null,
