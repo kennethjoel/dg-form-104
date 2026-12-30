@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Test page</title>
+    <!-- Foundry loads styles in this order, and later layers win. -->
+    <style>
+      @layer core, system, modules;
+      @import url("core.css") layer(core);
+      @import url("/delta-green.css") layer(system);
+      @import url("/delta-green-dialog.css") layer(system);
+      @import url("/modules/dg-form-104/styles/agent-sheet.css") layer(modules);
+      @import url("/modules/dg-form-104/styles/layout.css") layer(modules);
+      @import url("/modules/dg-form-104/styles/tooltips.css") layer(modules);
+    </style>
+    <link rel="stylesheet" href="/packages/@fontsource/work-sans/latin-400.css">
+    <link rel="stylesheet" href="/packages/@fontsource/work-sans/latin-600.css">
+    <link rel="stylesheet" href="/packages/@fortawesome/fontawesome-free/css/all.css">
+  </head>
+  <body>
+    <script src="/packages/handlebars/dist/handlebars.js"></script>
+    <script src="foundry.js"></script>
+    <script src="sample-agent.js"></script>
+    <script type="module">
+      // Foundry reads this list from module.json too, so a wrong path fails here as well.
+      const { esmodules } = await fetch("/modules/dg-form-104/module.json").then((response) => response.json());
+      for (const script of esmodules) await import(`/modules/dg-form-104/${script}`);
+      // The window's height is measured, so the font has to be there first.
+      await Promise.all([document.fonts.load('400 14px "Work Sans"'), document.fonts.load('600 14px "Work Sans"')]);
+      await startGame();
+      window.isReady = true;
+    </script>
+  </body>
+</html>
