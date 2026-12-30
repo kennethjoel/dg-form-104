@@ -1,0 +1,51 @@
+{
+  "_id": "yRMN83RC4DL1tdIO",
+  "_key": "!items!yRMN83RC4DL1tdIO",
+  "name": "Soldier",
+  "type": "profession",
+  "img": "systems/deltagreen/assets/icons/helmet.svg",
+  "system": {
+    "description": "<p>Trained to fight, move and stay calm under fire. Long absences leave little time for people at home.</p>",
+    "bonds": 2,
+    "automaticSkills": {
+      "alertness": 60,
+      "athletics": 60,
+      "dodge": 50,
+      "firearms": 60,
+      "first_aid": 40,
+      "heavy_weapons": 40,
+      "navigate": 40,
+      "stealth": 50,
+      "survival": 50,
+      "unarmed_combat": 60,
+      "Military Science (Land)": 50
+    },
+    "automaticSkillMeta": {},
+    "optionSkills": {
+      "optionPicks": 2,
+      "artillery": 30,
+      "demolitions": 30,
+      "drive": 50,
+      "heavy_machiner": 40,
+      "swim": 50,
+      "typed:ForeignLanguage:IFHquSQ6": 30
+    },
+    "optionSkillMeta": {
+      "typed:ForeignLanguage:IFHquSQ6": {
+        "chooseOne": true
+      }
+    }
+  },
+  "effects": [],
+  "flags": {},
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "14.368",
+    "systemId": "deltagreen",
+    "systemVersion": "2.0.1"
+  }
+}

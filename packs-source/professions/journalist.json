@@ -1,0 +1,48 @@
+{
+  "_id": "olcayQ8jkAohR3kM",
+  "_key": "!items!olcayQ8jkAohR3kM",
+  "name": "Journalist",
+  "type": "profession",
+  "img": "systems/deltagreen/assets/icons/microphone.svg",
+  "system": {
+    "description": "<p>Digs up stories, talks to everyone and writes it all down, whether or not anyone will print it.</p>",
+    "bonds": 4,
+    "automaticSkills": {
+      "bureaucracy": 40,
+      "history": 40,
+      "humint": 60,
+      "law": 30,
+      "persuade": 60,
+      "search": 50,
+      "stealth": 40,
+      "Art (Journalism)": 60
+    },
+    "automaticSkillMeta": {},
+    "optionSkills": {
+      "optionPicks": 2,
+      "anthropology": 30,
+      "computer_science": 30,
+      "criminology": 40,
+      "occult": 40,
+      "Art (Photography)": 30,
+      "typed:ForeignLanguage:yv3tp0Fa": 30
+    },
+    "optionSkillMeta": {
+      "typed:ForeignLanguage:yv3tp0Fa": {
+        "chooseOne": true
+      }
+    }
+  },
+  "effects": [],
+  "flags": {},
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "14.368",
+    "systemId": "deltagreen",
+    "systemVersion": "2.0.1"
+  }
+}

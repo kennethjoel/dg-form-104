@@ -1,7 +1,7 @@
 # DG Form 104
 
 A Foundry VTT module for the Delta Green system. It adds a
-rearranged Agent sheet with dark and light themes.
+rearranged Agent sheet with dark and light themes, and a compendium of professions.
 The sun or moon icon in the sheet's title bar switches between them.
 
 | File | Purpose |
@@ -14,6 +14,10 @@ The sun or moon icon in the sheet's title bar switches between them.
 | `scripts/tooltip-text.js` | The wording of the formatted tooltips. Edit the text here. |
 | `styles/tooltips.css` | The look of our formatted tooltips. |
 | `templates/` | The HTML that the sheet and its windows are filled in from. |
+| `packs-source/` | The professions as readable files. Edit these. |
+| `packs/` | The same professions as the database that Foundry opens. Made from `packs-source/`, never edited by hand. |
+| `tools/build-packs.mjs` | Makes `packs/` from `packs-source/`. |
+| `package.json`, `package-lock.json` | List the tool that the build needs. Foundry does not use them. |
 
 ## Install for development (Windows)
 
@@ -36,6 +40,26 @@ The folder must be named `dg-form-104`, the same as the `id` in `module.json`.
 - After editing the CSS or JavaScript, press F5 in the world.
 - After editing `module.json`, return to setup and relaunch the world. Restart Foundry if the change does not show.
 
+## Professions
+
+The **Professions** compendium holds six professions made for this module. They are not from any Delta Green book.
+Drag one onto an Agent's sheet to start Delta Green's character creation. An Agent can have only one profession.
+
+Each has about ten skills and a choice of two more. Points are counted above a skill's normal starting value:
+360 points with 4 Bonds, 400 with 3 and 440 with 2, so fewer Bonds means better skills.
+
+To add your own, create a Profession in the world's Items tab, because updates replace the compendium.
+To change the compendium itself, close Foundry, edit `packs-source/professions/`, then run this with
+[Node.js](https://nodejs.org) installed:
+
+```powershell
+npm install
+npm run build:packs
+```
+
+Foundry can change the files in `packs/` just by opening them, which may stop `git pull` from working.
+Close Foundry and run `git restore packs` and then `git clean -fd packs` to put the originals back.
+
 ## Switching back to the original sheet
 
 The rearranged sheet is the default for Agents. To use Delta Green's own for one Agent,
@@ -45,9 +69,9 @@ pick **Form 104 Agent Sheet** in the same place.
 
 ## Scope
 
-- Agent sheet only. NPC, vehicle and item sheets and dialogs keep their usual look.
+- Agent sheet and professions only. NPC, vehicle and item sheets and dialogs keep their usual look.
 - Rolls, rules and saved character data are still Delta Green's. The module only shows them differently,
   with two exceptions that Delta Green's system does not include: projecting Sanity loss onto a Bond, and First Aid.
 - The sheet builds on Delta Green's own sheet code (tested against version 2.0.1), so check it
   after each Delta Green update.
-- No build step.
+- No build step, except for the compendium. See Professions.

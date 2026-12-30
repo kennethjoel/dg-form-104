@@ -1,0 +1,53 @@
+{
+  "_id": "AaFq4JvOXC67hn4b",
+  "_key": "!items!AaFq4JvOXC67hn4b",
+  "name": "IT Specialist",
+  "type": "profession",
+  "img": "systems/deltagreen/assets/icons/computer.svg",
+  "system": {
+    "description": "<p>Keeps networks running, recovers what others deleted and can tell who has been reading whose mail.</p>",
+    "bonds": 3,
+    "automaticSkills": {
+      "alertness": 40,
+      "bureaucracy": 40,
+      "computer_science": 60,
+      "humint": 30,
+      "law": 20,
+      "persuade": 40,
+      "search": 50,
+      "sigint": 50,
+      "Craft (Electronics)": 50,
+      "Science (Mathematics)": 40
+    },
+    "automaticSkillMeta": {},
+    "optionSkills": {
+      "optionPicks": 2,
+      "accounting": 40,
+      "criminology": 40,
+      "heavy_machiner": 40,
+      "stealth": 40,
+      "typed:Craft:V34KSffs": 30,
+      "typed:ForeignLanguage:xsVhBA1C": 30
+    },
+    "optionSkillMeta": {
+      "typed:Craft:V34KSffs": {
+        "chooseOne": true
+      },
+      "typed:ForeignLanguage:xsVhBA1C": {
+        "chooseOne": true
+      }
+    }
+  },
+  "effects": [],
+  "flags": {},
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "14.368",
+    "systemId": "deltagreen",
+    "systemVersion": "2.0.1"
+  }
+}
