@@ -10,7 +10,11 @@ The sun or moon icon in the sheet's title bar switches between them.
 | `styles/agent-sheet.css` | The look. Both sets of colors are at the top. |
 | `styles/layout.css` | Where things sit on the rearranged sheet and in its small windows. |
 | `scripts/main.js` | The title bar icon, and remembering which theme each player chose. |
-| `scripts/agent-sheet.js` | The rearranged sheet, its lists, such as skills, Bonds and gear, and the small windows. |
+| `scripts/agent-sheet.js` | The rearranged sheet and its lists, such as skills, Bonds and gear. |
+| `scripts/windows.js` | The small windows that open from the sheet, such as Rest and First Aid. |
+| `scripts/tooltips.js` | Which numbers and bars each formatted tooltip shows. |
+| `scripts/agent-data.js` | Small helpers that the sheet and its windows share. |
+| `scripts/delta-green.js` | Everything borrowed from Delta Green's own code. Look here first when an update breaks the sheet. |
 | `scripts/random-agent.js` | Rolls a random Agent and saves it to a blank character. |
 | `scripts/random-lists.js` | The names, relationships and other lists for random Agents. Edit them here. |
 | `scripts/tooltip-text.js` | The wording of the formatted tooltips. Edit the text here. |
@@ -19,6 +23,8 @@ The sun or moon icon in the sheet's title bar switches between them.
 | `packs-source/` | The professions as readable files. Edit these. |
 | `packs/` | The same professions as the database that Foundry opens. Made from `packs-source/`, never edited by hand. |
 | `tools/build-packs.mjs` | Makes `packs/` from `packs-source/`. |
+| `CLAUDE.md` | Working rules that Claude Code reads at the start of every session. |
+| `docs/decisions.md` | Choices already made, and why. |
 | `package.json`, `package-lock.json` | List the tool that the build needs. Foundry does not use them. |
 
 ## Install for development (Windows)
@@ -84,5 +90,5 @@ pick **Form 104 Agent Sheet** in the same place.
   with three exceptions that Delta Green's system does not include: projecting Sanity loss onto a Bond, First Aid and
   random Agents.
 - The sheet builds on Delta Green's own sheet code (tested against version 2.0.1), so check it
-  after each Delta Green update.
+  after each Delta Green update. If the original sheet appears instead, start with `scripts/delta-green.js`.
 - No build step, except for the compendium. See Professions.
