@@ -42,7 +42,7 @@ The folder must be named `dg-form-104`, the same as the `id` in `module.json`.
 
 ## Professions
 
-The **Professions** compendium holds six professions made for this module. They are not from any Delta Green book.
+The **Professions** compendium, in the **Form 104** folder, holds six professions made for this module. They are not from any Delta Green book.
 Drag one onto an Agent's sheet to start Delta Green's character creation. An Agent can have only one profession.
 
 Each has about ten skills and a choice of two more. Points are counted above a skill's normal starting value:

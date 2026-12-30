@@ -23,5 +23,6 @@
       "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
     }
   ],
+  "packFolders": [{ "name": "Form 104", "sorting": "a", "packs": ["professions"] }],
   "url": "https://github.com/kennethjoel/dg-form-104"
 }
