@@ -547,14 +547,7 @@
      so every Bond stays on one line. */
   .form104-relationship {
     flex: none;
-    /* 84px, or less in a narrow window so that names keep their room. "100cqw" is the
-       width of the whole list, which the header and the rows share, so they stay lined up. */
-    width: min(84px, 100cqw - 156px);
-  }
-
-  /* Lets "cqw" above measure the box around the Bonds. */
-  .tab.motivations .form104-skills {
-    container-type: inline-size;
+    width: 84px;
   }
 
   .form104-bond-list .form104-relationship {
@@ -562,7 +555,6 @@
     color: var(--form104-text-muted);
   }
 
-  .form104-bonds-header .form104-relationship,
   .form104-bond-list :is(.form104-skill-name, .form104-relationship) {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -729,6 +721,29 @@
 
   .form104-item-name {
     text-align: left;
+  }
+
+  /* When the window is narrower than about 905px, the Bonds and armor lists drop their
+     least needed text. Pointing at the Bond's name or the armor's picture still shows it.
+     "container-type" lets the "@container" rule below measure these two boxes. */
+  :is(.tab.motivations, .form104-armor) .form104-skills {
+    container-type: inline-size;
+  }
+
+  @container (width < 252px) {
+    .form104-relationship,
+    .form104-armor-row .form104-item-name {
+      display: none;
+    }
+
+    /* Without the name there is one column less. The picture takes the space. */
+    .form104-armor-row {
+      grid-template-columns: minmax(28px, 1fr) 62px 50px 10px;
+    }
+
+    .form104-armor-title {
+      grid-column: 1;
+    }
   }
 
   .form104-muted {

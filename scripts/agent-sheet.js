@@ -416,6 +416,13 @@ class Form104AgentSheet extends DGAgentSheet {
     for (const { id } of this.actor.itemTypes.weapon) {
       this.addTooltip(`.form104-weapon-row[data-item-id="${id}"]`, this.tooltips[id]);
     }
+    // A narrow window hides armor names and Bonds' relationships (see layout.css), so these
+    // tooltips have them. "tooltipText" shows plain text, so what a player typed can't add HTML.
+    for (const row of this.element.querySelectorAll("li.form104-armor-row[data-item-id], .form104-bond-list [data-item-id]")) {
+      const { name, system } = this.actor.items.get(row.dataset.itemId);
+      const target = row.querySelector(".form104-armor-picture, .form104-skill-name");
+      target.dataset.tooltipText = system.relationship ? `${name} (${system.relationship})` : name;
+    }
 
     for (const input of this.element.querySelectorAll(".form104-search input")) this.setUpSearch(input);
     for (const input of this.element.querySelectorAll(".form104-bond-score")) {
