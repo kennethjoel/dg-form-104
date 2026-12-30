@@ -20,6 +20,7 @@ import appendMeleeDamageBonus from "../../../systems/deltagreen/module/roll/mele
 import DG from "../../../systems/deltagreen/module/config/index.js";
 import { collectRollTargetContributions } from "../../../systems/deltagreen/module/utils/roll-target-tooltip.js";
 import { DISORDER_OPTIONS, getDisorderLabel } from "../../../systems/deltagreen/module/profession/disorders.js";
+import * as randomAgent from "./random-agent.js"; // Its functions are used as "randomAgent.rollName" and so on.
 import {
   ATTRIBUTE_TEXT,
   BONDS_TAB_TEXT,
@@ -123,6 +124,7 @@ class Form104AgentSheet extends DGAgentSheet {
       form104OpenFirstAid() { this.openWindow(Form104FirstAidWindow); },
       form104OpenLandscapes() { this.openWindow(Form104LandscapesWindow); },
       form104OpenRest() { this.openWindow(Form104RestWindow); },
+      form104OpenRandomAgent() { this.openWindow(Form104RandomAgentWindow); },
       // These change something on the sheet itself.
       form104EditNotes: Form104AgentSheet.toggleNotes,
       form104EditBackground: Form104AgentSheet.toggleBackground,
@@ -184,6 +186,8 @@ class Form104AgentSheet extends DGAgentSheet {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     context.canEdit = this.isEditable;
+    // The Random Agent button disappears as soon as anything is filled in.
+    context.canRandomize = this.isEditable && randomAgent.isBlankAgent(this.actor);
     // Follow the system setting that hides Sanity from players.
     context.hideBreakingPoint = context.keepSanityPrivate && !game.user.isGM;
     // Makes the dice glow. True while at least one skill has a red dot.
@@ -412,6 +416,11 @@ class Form104AgentSheet extends DGAgentSheet {
         "them, and a skill with a red dot always stays in the list.",
     );
 
+    this.addTooltip(
+      ".form104-open-random",
+      "<strong>Random Agent</strong><br>Suggests an Agent and asks before it saves. This button " +
+        "disappears once anything is filled in.",
+    );
     this.addTooltip(".form104-damaged-header", this.tooltips.damagedBonds);
     this.addTooltip(".form104-project", this.tooltips.project);
     // A weapon's name is only in its tooltip, because the list shows a picture instead.
@@ -1069,6 +1078,72 @@ class Form104RestWindow extends Form104Window {
       rollLabelKey: message,
       i18nData: { hours },
     });
+  }
+}
+
+// The window behind the Random Agent button, which only blank Agents have.
+class Form104RandomAgentWindow extends Form104Window {
+  static TITLE = "Random Agent";
+
+  static DEFAULT_OPTIONS = {
+    position: { width: 520 },
+    actions: {
+      form104Reroll: Form104RandomAgentWindow.reroll,
+      form104UseAgent: Form104RandomAgentWindow.useAgent,
+    },
+  };
+
+  static PARTS = {
+    random: { template: `${TEMPLATES}/random-agent-window.hbs` },
+  };
+
+  // The suggestion on show. It exists only in this window until it is saved.
+  agent = null;
+
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    context.isBlank = randomAgent.isBlankAgent(this.document);
+    if (!context.isBlank) return context;
+
+    this.agent ??= await randomAgent.rollAgent();
+    const { statistics, profession } = this.agent;
+    const { hp, wp, san, breakingPoint } = randomAgent.getAttributes(this.agent);
+    context.name = randomAgent.getName(this.agent);
+    context.profession = profession.name;
+    context.valueRows = [
+      Object.entries(statistics).map(([key, value]) => ({ label: `DG.Attributes.${key}`, value })),
+      [
+        { label: "DG.Attributes.HP", value: hp },
+        { label: "DG.Attributes.WP", value: wp },
+        { label: "DG.Attributes.SAN", value: san },
+        { label: "Breaking Point", value: breakingPoint },
+      ],
+    ];
+    context.skills = randomAgent.listRaisedSkills(this.agent);
+    context.bonds = randomAgent.listBonds(this.agent);
+    context.bondScore = statistics.cha; // Every Bond starts at CHA.
+    return context;
+  }
+
+  static async reroll(event, target) {
+    const { part } = target.dataset;
+    if (part === "all") this.agent = await randomAgent.rollAgent();
+    if (part === "name") randomAgent.rollName(this.agent);
+    if (part === "profession") await randomAgent.rollProfession(this.agent);
+    if (part === "statistics") await randomAgent.rollStatistics(this.agent);
+    if (part === "skills") randomAgent.rollSkills(this.agent);
+    if (part === "bonds") randomAgent.rollBonds(this.agent);
+    return this.render();
+  }
+
+  static async useAgent() {
+    const { agent } = this;
+    if (!agent) return; // Already used by the first click of a double click.
+    // Someone may have filled in the Agent since this window was drawn. Redrawing explains it.
+    if (!randomAgent.isBlankAgent(this.document)) return this.render();
+    this.agent = null;
+    await this.close();
+    await randomAgent.saveAgent(this.document, agent);
   }
 }
 

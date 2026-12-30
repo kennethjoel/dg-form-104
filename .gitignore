@@ -1,0 +1,6 @@
+node_modules/
+
+# Foundry writes these while a compendium is open. It makes new ones when they are missing.
+packs/*/LOCK
+packs/*/LOG
+packs/*/LOG.old

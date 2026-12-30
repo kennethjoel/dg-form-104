@@ -222,6 +222,15 @@
     padding-right: 8px;
   }
 
+  /* Only there on a blank Agent. */
+  .form104-field .form104-open-random {
+    flex: none;
+    align-self: center;
+    margin-right: 12px;
+    padding: 0 12px;
+    white-space: nowrap;
+  }
+
   /* ---- Skills, Bonds, Combat and Equipment tabs ---- */
 
   /* The content reaches the window's edge and is padded from the inside. Without
@@ -1225,5 +1234,67 @@
   .form104-rest .form104-rest-note {
     grid-column: 1 / -1;
     font-style: italic;
+  }
+
+  /* ---- Random Agent ---- */
+
+  /* Scrolls instead of reaching past the bottom of a small screen. */
+  .form104-random {
+    max-height: calc(100vh - 100px);
+    overflow-y: auto;
+  }
+
+  .form104-random .form104-heading {
+    margin-top: 6px;
+  }
+
+  /* A row of boxes, each with a value below its name. */
+  .form104-random-values {
+    display: flex;
+    border: 1px solid var(--form104-line);
+    border-radius: var(--form104-radius);
+  }
+
+  .form104-random-values > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .form104-random-values > div + div {
+    border-left: 1px solid var(--form104-line);
+  }
+
+  .form104-random-label {
+    padding: 3px;
+    border-bottom: 1px solid var(--form104-line);
+    background: var(--form104-header);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .form104-random-value {
+    padding: 4px;
+    font-size: 16px;
+  }
+
+  .form104-random-skills {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 18px;
+    font-size: 13px;
+  }
+
+  .form104-random-skills > div {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 4px;
+    border-bottom: 1px solid var(--form104-line);
+  }
+
+  .form104-actions .form104-random-use {
+    background: var(--form104-header);
   }
 }

@@ -1,0 +1,52 @@
+{{!-- The window behind the Random Agent button. The dice run "reroll" in Form104RandomAgentWindow,
+     in scripts/agent-sheet.js, and "data-part" says what to roll again. --}}
+<div class="form104-editor-body form104-random">
+  {{#if isBlank}}
+  <p>Nothing is saved until you press Use This Agent. The dice reroll only the part beside them. A new profession also brings new skills and Bonds.</p>
+
+  <div class="form104-editor-row">
+    <span class="form104-editor-name">Name</span>
+    <span>{{name}}</span>
+    <a class="fas fa-dice" data-action="form104Reroll" data-part="name" data-tooltip="Reroll the name" aria-label="Reroll the name"></a>
+  </div>
+  <div class="form104-editor-row">
+    <span class="form104-editor-name">Profession</span>
+    <span>{{profession}}</span>
+    <a class="fas fa-dice" data-action="form104Reroll" data-part="profession" data-tooltip="Reroll the profession, skills and Bonds" aria-label="Reroll the profession, skills and Bonds"></a>
+  </div>
+
+  <h3 class="form104-heading">Statistics <a class="fas fa-dice" data-action="form104Reroll" data-part="statistics" data-tooltip="Reroll the statistics" aria-label="Reroll the statistics"></a></h3>
+  {{#each valueRows as |row|}}
+  <div class="form104-random-values">
+    {{#each row as |box|}}
+    <div>
+      <span class="form104-random-label">{{localize box.label}}</span>
+      <span class="form104-random-value">{{box.value}}</span>
+    </div>
+    {{/each}}
+  </div>
+  {{/each}}
+
+  <h3 class="form104-heading">Skills <a class="fas fa-dice" data-action="form104Reroll" data-part="skills" data-tooltip="Reroll the skills" aria-label="Reroll the skills"></a></h3>
+  <div class="form104-random-skills">
+    {{#each skills as |skill|}}
+    <div><span>{{skill.label}}</span><span>{{skill.value}}%</span></div>
+    {{/each}}
+  </div>
+
+  <h3 class="form104-heading">Bonds <a class="fas fa-dice" data-action="form104Reroll" data-part="bonds" data-tooltip="Reroll the Bonds" aria-label="Reroll the Bonds"></a></h3>
+  {{#each bonds as |bond|}}
+  <div class="form104-editor-row">
+    <span class="form104-editor-name">{{bond.name}}<small>{{bond.relationship}}</small></span>
+    <span>{{@root.bondScore}}</span>
+  </div>
+  {{/each}}
+
+  <div class="form104-actions">
+    <a class="action-pill" data-action="form104Reroll" data-part="all"><i class="fas fa-dice"></i> Reroll All</a>
+    <a class="action-pill form104-random-use" data-action="form104UseAgent"><i class="fas fa-check"></i> Use This Agent</a>
+  </div>
+  {{else}}
+  <p>{{actor.name}} has already been filled in, so a random Agent can't be used here. Create a new Agent instead.</p>
+  {{/if}}
+</div>

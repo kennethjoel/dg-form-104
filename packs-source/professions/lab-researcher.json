@@ -1,0 +1,55 @@
+{
+  "_id": "JQgrnPrz9nfR5VYD",
+  "_key": "!items!JQgrnPrz9nfR5VYD",
+  "name": "Lab Researcher",
+  "type": "profession",
+  "img": "systems/deltagreen/assets/icons/hazmat-suit.svg",
+  "system": {
+    "description": "<p>Runs experiments, chases funding and knows two sciences well enough to notice when a result should be impossible.</p>",
+    "bonds": 4,
+    "automaticSkills": {
+      "accounting": 30,
+      "bureaucracy": 40,
+      "computer_science": 40,
+      "forensics": 30,
+      "history": 30,
+      "pharmacy": 30,
+      "search": 40,
+      "typed:Science:WcvNlZZ2": 60,
+      "typed:Science:tSJGP3BL": 50
+    },
+    "automaticSkillMeta": {
+      "typed:Science:WcvNlZZ2": {
+        "chooseOne": true
+      },
+      "typed:Science:tSJGP3BL": {
+        "chooseOne": true
+      }
+    },
+    "optionSkills": {
+      "optionPicks": 2,
+      "anthropology": 30,
+      "archeology": 30,
+      "medicine": 30,
+      "persuade": 50,
+      "typed:ForeignLanguage:YYhQN62A": 30
+    },
+    "optionSkillMeta": {
+      "typed:ForeignLanguage:YYhQN62A": {
+        "chooseOne": true
+      }
+    }
+  },
+  "effects": [],
+  "flags": {},
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "14.368",
+    "systemId": "deltagreen",
+    "systemVersion": "2.0.1"
+  }
+}

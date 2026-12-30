@@ -1,0 +1,2 @@
+# Compendiums are databases. Git on Windows must not change their line endings, or they break.
+packs/** binary

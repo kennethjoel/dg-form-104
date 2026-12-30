@@ -1,0 +1,49 @@
+{
+  "_id": "j1D3ThL8O9sUzsaT",
+  "_key": "!items!j1D3ThL8O9sUzsaT",
+  "name": "Paramedic",
+  "type": "profession",
+  "img": "systems/deltagreen/assets/icons/first-aid-kit.svg",
+  "system": {
+    "description": "<p>Keeps strangers alive on the way to the hospital, usually at speed and often at night.</p>",
+    "bonds": 3,
+    "automaticSkills": {
+      "alertness": 50,
+      "athletics": 50,
+      "drive": 60,
+      "first_aid": 60,
+      "humint": 40,
+      "medicine": 50,
+      "navigate": 40,
+      "persuade": 40,
+      "pharmacy": 40,
+      "search": 50
+    },
+    "automaticSkillMeta": {},
+    "optionSkills": {
+      "optionPicks": 2,
+      "bureaucracy": 40,
+      "psychotherapy": 40,
+      "survival": 40,
+      "swim": 50,
+      "typed:ForeignLanguage:iLK7qEIj": 30
+    },
+    "optionSkillMeta": {
+      "typed:ForeignLanguage:iLK7qEIj": {
+        "chooseOne": true
+      }
+    }
+  },
+  "effects": [],
+  "flags": {},
+  "folder": null,
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "_stats": {
+    "coreVersion": "14.368",
+    "systemId": "deltagreen",
+    "systemVersion": "2.0.1"
+  }
+}

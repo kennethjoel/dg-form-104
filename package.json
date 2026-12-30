@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "description": "Only needed to rebuild the compendium. Foundry does not use this file.",
+  "scripts": {
+    "build:packs": "node tools/build-packs.mjs"
+  },
+  "devDependencies": {
+    "@foundryvtt/foundryvtt-cli": "3.0.5"
+  }
+}
