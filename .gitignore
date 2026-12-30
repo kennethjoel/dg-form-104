@@ -4,3 +4,8 @@ node_modules/
 packs/*/LOCK
 packs/*/LOG
 packs/*/LOG.old
+
+# Made by the tests: Delta Green's system, and what a failed test leaves behind.
+tests/.cache/
+test-results/
+playwright-report/

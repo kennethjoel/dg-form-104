@@ -1,0 +1,31 @@
+# Runs the tests on GitHub's computers. The result shows as a check on the pull request.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The tests only need to read the code.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm test
+      # Pictures of the sheet at the moment a test failed. Download them from the bottom of the run's page.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: failed-tests
+          path: test-results/

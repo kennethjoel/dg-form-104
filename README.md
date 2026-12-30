@@ -23,9 +23,12 @@ The sun or moon icon in the sheet's title bar switches between them.
 | `packs-source/` | The professions as readable files. Edit these. |
 | `packs/` | The same professions as the database that Foundry opens. Made from `packs-source/`, never edited by hand. |
 | `tools/build-packs.mjs` | Makes `packs/` from `packs-source/`. |
+| `tests/` | The automatic tests, and the small imitation of Foundry that they run in. See Tests. |
+| `playwright.config.mjs` | Settings for the tests. |
+| `.github/workflows/tests.yml` | Tells GitHub to run the tests on every pull request. |
 | `CLAUDE.md` | Working rules that Claude Code reads at the start of every session. |
 | `docs/decisions.md` | Choices already made, and why. |
-| `package.json`, `package-lock.json` | List the tool that the build needs. Foundry does not use them. |
+| `package.json`, `package-lock.json` | List the tools for the tests and the build. Foundry does not use them. |
 
 ## Install for development (Windows)
 
@@ -47,6 +50,26 @@ The folder must be named `dg-form-104`, the same as the `id` in `module.json`.
 
 - After editing the CSS or JavaScript, press F5 in the world.
 - After editing `module.json`, return to setup and relaunch the world. Restart Foundry if the change does not show.
+
+## Tests
+
+GitHub runs the tests on every pull request and on `main`. The pull request shows a green check when everything
+passed, or a red cross. Click **Details** beside a red cross to see which test failed and what it expected.
+
+To run them on your own computer, install [Node.js](https://nodejs.org) and do this once:
+
+```powershell
+npm install
+npx playwright install chromium
+```
+
+From then on, `npm test` runs them all, and `npm test -- combat` only the ones for the Combat tab. The first run
+also downloads Delta Green's system into `tests/.cache/`.
+
+- Each file in `tests/` that ends in `.spec.mjs` covers one part of the module. `tests/helpers.mjs` holds what they share.
+- The tests use our real code and Delta Green's, but an **imitation of Foundry** (`tests/fake-foundry/`). They can
+  miss a problem that only happens in the real one, so still try a change in Foundry before merging it.
+- To check a new version of Delta Green, change the number at the top of `tests/server.mjs` and run the tests.
 
 ## Professions
 

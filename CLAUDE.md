@@ -29,9 +29,12 @@ Targets: Foundry 14, Delta Green system 2.0.1.
 
 ## Checking a change
 
-There are no tests in this repo yet. In the owner's Claude project, preview scripts are in the shared folder,
-under `agent-sheet-v2/preview-harness-v2/`, and `agent-sheet-v2/handoff.md` says how to set them up. They
-imitate Foundry, so always say what still has to be tried in Foundry itself.
+Run `npm install` once, then `npm test`. `npm test -- combat` runs only `tests/combat.spec.mjs`.
+
+- A change is done when the tests pass. Fix the code, not the test, unless the owner chose the new behavior.
+- Add a test with each new feature or fixed bug, in the file for that part of the sheet.
+- Tests run in an imitation of Foundry, `tests/fake-foundry/`. When it lacks something, add it the way Foundry's
+  documentation describes it. Always say what still has to be tried in Foundry itself.
 
 ## Keeping notes
 
