@@ -108,7 +108,7 @@ class Form104AgentSheet extends DGAgentSheet {
   static DEFAULT_OPTIONS = {
     // Added to Delta Green's own classes. "form104" turns on the theme in styles/agent-sheet.css.
     classes: ["form104", "form104-sheet"],
-    // The window can't be made wider than this. See max-width in styles/layout.css.
+    // The width is locked to this. See --form104-width in styles/layout.css.
     position: { width: 920, height: 410 },
     actions: {
       form104EditAttributes: Form104AgentSheet.openAttributeEditor,
@@ -415,13 +415,6 @@ class Form104AgentSheet extends DGAgentSheet {
     // A weapon's name is only in its tooltip, because the list shows a picture instead.
     for (const { id } of this.actor.itemTypes.weapon) {
       this.addTooltip(`.form104-weapon-row[data-item-id="${id}"]`, this.tooltips[id]);
-    }
-    // A narrow window hides armor names and Bonds' relationships (see layout.css), so these
-    // tooltips have them. "tooltipText" shows plain text, so what a player typed can't add HTML.
-    for (const row of this.element.querySelectorAll("li.form104-armor-row[data-item-id], .form104-bond-list [data-item-id]")) {
-      const { name, system } = this.actor.items.get(row.dataset.itemId);
-      const target = row.querySelector(".form104-armor-picture, .form104-skill-name");
-      target.dataset.tooltipText = system.relationship ? `${name} (${system.relationship})` : name;
     }
 
     for (const input of this.element.querySelectorAll(".form104-search input")) this.setUpSearch(input);

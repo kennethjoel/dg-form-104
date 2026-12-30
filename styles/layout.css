@@ -71,16 +71,16 @@
   --form104-square: 76px;
   --form104-gap: 10px;
 
-  /* The widest a player can drag the window. The same as the starting width in
-     scripts/agent-sheet.js, so change both together. Any height above the minimum below is fine. */
-  max-width: 920px;
+  /* The window's width is locked: this is both the most and the least. It is the same as the
+     starting width in scripts/agent-sheet.js, so change both together. */
+  --form104-width: 920px;
+  max-width: var(--form104-width);
 
-  /* The smallest. Any narrower and the right-hand column gets cramped. Any lower and the
-     tabs with attributes need a scroll bar. That height is measured by fitHeight in
-     scripts/agent-sheet.js. Foundry shrinks the window to a small bar when it is
-     minimized, so the limits are off during that. */
+  /* Any lower and the tabs with attributes need a scroll bar. That height is measured by
+     fitHeight in scripts/agent-sheet.js. Taller is fine. Foundry shrinks the window to a
+     small bar when it is minimized, so the minimums are off during that. */
   &:not(.minimizing, .minimized, .maximizing) {
-    min-width: 860px;
+    min-width: var(--form104-width);
     min-height: var(--form104-min-height, 0);
   }
 
@@ -724,29 +724,6 @@
 
   .form104-item-name {
     text-align: left;
-  }
-
-  /* When the window is narrower than about 905px, the Bonds and armor lists drop their
-     least needed text. Pointing at the Bond's name or the armor's picture still shows it.
-     "container-type" lets the "@container" rule below measure these two boxes. */
-  :is(.tab.motivations, .form104-armor) .form104-skills {
-    container-type: inline-size;
-  }
-
-  @container (width < 252px) {
-    .form104-relationship,
-    .form104-armor-row .form104-item-name {
-      display: none;
-    }
-
-    /* Without the name there is one column less. The picture takes the space. */
-    .form104-armor-row {
-      grid-template-columns: minmax(28px, 1fr) 62px 50px 10px;
-    }
-
-    .form104-armor-title {
-      grid-column: 1;
-    }
   }
 
   .form104-muted {

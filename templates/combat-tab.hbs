@@ -53,8 +53,7 @@
       <ol class="form104-item-list form104-armor-list">
         {{#each actor.armor as |armor|}}
         <li class="item form104-armor-row {{#unless armor.system.equipped}}form104-unequipped{{/unless}}" data-item-id="{{armor.id}}">
-          {{!-- In a narrow window only the picture is left, so it opens the armor and has the name too. --}}
-          <a class="form104-armor-picture" data-action="itemAction" data-action-type="edit"><img src="{{armor.img}}" alt="{{armor.name}}"></a>
+          <img src="{{armor.img}}" alt="">
           <a class="form104-item-name" data-action="itemAction" data-action-type="edit" data-tooltip-text="{{armor.name}}">{{armor.name}}</a>
           <a class="form104-equipped" {{#if @root.canEdit}}data-action="toggle" data-prop="system.equipped"{{/if}}
             role="checkbox" aria-checked="{{#if armor.system.equipped}}true{{else}}false{{/if}}" aria-label="Equipped: {{armor.name}}"><i class="fas fa-check"></i></a>
