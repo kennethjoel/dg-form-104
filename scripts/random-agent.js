@@ -13,7 +13,7 @@ import {
   parseProfessionSkillKey,
   splitProfessionSkillMap,
   BONUS_SKILL_COUNT,
-} from "../../../systems/deltagreen/module/profession/index.js";
+} from "./delta-green.js";
 import {
   EVERYDAY_SKILLS,
   FIRST_NAMES,
