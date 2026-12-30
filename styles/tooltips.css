@@ -25,7 +25,7 @@
   text-align: left;
 
   /* Solid, so the sheet behind never shows through. Foundry adds "active" while a tooltip
-     shows. "!important" is for Foundry and other modules that make tooltips see-through. */
+     shows. "!important" keeps any other style from making it see-through. */
   &.active {
     background: var(--form104-background) !important;
     backdrop-filter: none !important;

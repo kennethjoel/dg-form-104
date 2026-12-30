@@ -534,7 +534,7 @@
     display: none;
   }
 
-  /* "!important" because Foundry or Carolingian UI also colors inputs. The ":not" skips
+  /* "!important" so that no other style for inputs wins from this one. The ":not" skips
      values that Delta Green colors because an effect such as exhaustion changed them. */
   .form104-untrained input.form104-skill-value:not([class*="ae-mod"]) {
     color: var(--form104-text-muted) !important;
@@ -920,7 +920,7 @@
     margin: 0;
   }
 
-  /* "!important" because Foundry or Carolingian UI also colors inputs. */
+  /* "!important" so that no other style for inputs wins from this one. */
   input.form104-penalty {
     --input-background-color: transparent;
     --input-border-color: transparent;

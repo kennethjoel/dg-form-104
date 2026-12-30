@@ -1,7 +1,7 @@
 /*
   Dark and light themes for the Form 104 Agent sheet.
 
-  Every rule sits inside ".deltagreen.form104". Only our own two windows have the
+  Every rule sits inside ".deltagreen.form104". Only our own sheet and windows have the
   "form104" class (see scripts/agent-sheet.js), so Delta Green's sheets are not affected.
 
   Foundry loads module styles after system styles, so these rules win over Delta
@@ -15,8 +15,6 @@
   /* ---- Dark palette, the default. To change the look, start here. ---- */
 
   --form104-accent: #79a33e;
-  /* Carolingian UI colors checkboxes and scroll bars with this, so they match too. */
-  --color-highlights: var(--form104-accent);
   /* The accent mixed with the background. Used when pointing at something. */
   --form104-accent-soft: color-mix(in srgb, var(--form104-accent) 25%, transparent);
   /* Behind every header. Change it here to recolor them all, active tab included. */
@@ -44,7 +42,6 @@
   /* Delta Green's own color variables, pointed at the palette above. */
   --dg-ink: var(--form104-text);
   --dg-on-dark: var(--form104-text);
-  --dg-border-grey: var(--form104-line);
   --dg-agent-list-row-border: 1px solid var(--form104-line);
 
   /* ---- Window ---- */
@@ -58,7 +55,7 @@
   }
 
   /* The font is forced on .window-content too, so set it on the children.
-     Foundry and Carolingian UI both keep the interface font in --font-primary. */
+     Foundry keeps the interface font in --font-primary. */
   .window-content > * {
     font-family: var(--font-primary, sans-serif);
   }
@@ -119,11 +116,7 @@
     color: var(--form104-danger);
   }
 
-  /* ---- Text, lists and buttons ---- */
-
-  .effects-list .effect {
-    border-bottom-color: var(--form104-line);
-  }
+  /* ---- Text and buttons ---- */
 
   /* Mixing in the text color keeps the accent readable on both backgrounds. */
   .rollable:hover,

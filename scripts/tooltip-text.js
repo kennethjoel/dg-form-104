@@ -352,7 +352,7 @@ export const EQUIPMENT_TAB_TEXT = {
   },
 };
 
-// A weapon's own tooltip has no text here. It is made from the weapon by prepareWeaponTooltip
+// A weapon's own tooltip has no text here. It is made from the weapon by describeWeapon
 // in scripts/agent-sheet.js.
 export const COMBAT_TAB_TEXT = {
   weaponSkill: {

@@ -32,6 +32,7 @@ import {
 
 const MODULE_ID = "dg-form-104";
 const TEMPLATES = `modules/${MODULE_ID}/templates`;
+const DG_TEMPLATES = "systems/deltagreen/templates/actor"; // Two of Delta Green's own are still used.
 const HIDE_ZERO_SKILLS = "hideZeroSkills"; // The name of a setting, registered at the end of this file.
 // The tabs from left to right, by Delta Green's names. "motivations" is Bonds and "gear" is Equipment.
 const TAB_ORDER = ["skills", "motivations", "combat", "gear", "personal", "effects"];
@@ -135,13 +136,12 @@ class Form104AgentSheet extends DGAgentSheet {
     tabs: DGAgentSheet.PARTS.tabs,
     leftBar: {
       template: `${TEMPLATES}/header.hbs`,
-      templates: DGAgentSheet.PARTS.leftBar.templates,
+      // Templates used inside this one. Foundry needs them listed to load them.
+      templates: [`${DG_TEMPLATES}/partials/profession-subname.html`],
     },
     rightBar: {
       template: `${TEMPLATES}/body.hbs`,
-      // Templates used inside this one. Foundry needs them listed to load them.
       templates: [
-        ...DGAgentSheet.PARTS.rightBar.templates,
         `${TEMPLATES}/main-area.hbs`,
         `${TEMPLATES}/skills-tab.hbs`,
         `${TEMPLATES}/skill-row.hbs`,
@@ -149,6 +149,7 @@ class Form104AgentSheet extends DGAgentSheet {
         `${TEMPLATES}/combat-tab.hbs`,
         `${TEMPLATES}/gear-tab.hbs`,
         `${TEMPLATES}/personal-tab.hbs`,
+        `${DG_TEMPLATES}/parts/effects-tab.html`,
       ],
       // Keeps the scroll position when the sheet redraws after a change.
       scrollable: [
@@ -185,7 +186,6 @@ class Form104AgentSheet extends DGAgentSheet {
     context.hideBreakingPoint = context.keepSanityPrivate && !game.user.isGM;
     // Makes the dice glow. True while at least one skill has a red dot.
     context.hasFailedSkill = this.actor.system.sortedSkills.some((skill) => skill.failure);
-    // Delta Green's sheet already adds "bonds".
     context.isEditingBackground = this.isEditingBackground;
     context.isEditingNotes = this.isEditingNotes;
     Object.assign(context, readPsychology(this.actor)); // Adds "motivations" and "disorders".
@@ -583,7 +583,7 @@ class Form104AgentSheet extends DGAgentSheet {
   }
 
   // Makes the window exactly as tall as the tabs with attributes need, so the list ends level
-  // with the boxes beside it. Fonts and other modules change the height a little, so it is
+  // with the boxes beside it. Another font changes the height a little, so it is
   // measured, and measured again over the next few frames while the window settles. After
   // that it stops, so it never undoes a player's own resizing.
   fitHeight(checksLeft = 5) {
@@ -821,7 +821,6 @@ class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
     context.trainings = actor.sheet._prepareSpecialTrainingBlocks();
     return context;
   }
-
 }
 
 // The window behind the pencil icon on the Bonds tab.
