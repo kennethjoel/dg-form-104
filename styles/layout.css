@@ -72,13 +72,16 @@
   --form104-gap: 10px;
 
   /* The widest a player can drag the window. The same as the starting width in
-     scripts/agent-sheet.js, so change both together. Height is not limited. */
+     scripts/agent-sheet.js, so change both together. Any height above the minimum below is fine. */
   max-width: 920px;
 
-  /* The narrowest. Any less and the right-hand column gets cramped. Foundry shrinks the
-     window to a small bar when it is minimized, so the limit is off during that. */
+  /* The smallest. Any narrower and the right-hand column gets cramped. Any lower and the
+     tabs with attributes need a scroll bar. That height is measured by fitHeight in
+     scripts/agent-sheet.js. Foundry shrinks the window to a small bar when it is
+     minimized, so the limits are off during that. */
   &:not(.minimizing, .minimized, .maximizing) {
     min-width: 860px;
+    min-height: var(--form104-min-height, 0);
   }
 
   /* One column: tabs, then the header row, then the tab's content. */

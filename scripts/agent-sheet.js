@@ -492,6 +492,8 @@ class Form104AgentSheet extends DGAgentSheet {
   // does its own work.
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
+    // A sheet that is closed and opened again gets a new window, which needs the limit again.
+    if (this.minHeight) this.setMinHeight(this.minHeight);
     const listen = (type, listener) => this.element.addEventListener(type, listener, { capture: true });
     listen("focusin", (event) => {
       if (this.isEditingNotes && event.target.closest(".form104-notes")) this.isTypingNotes = true;
@@ -595,6 +597,7 @@ class Form104AgentSheet extends DGAgentSheet {
     const columns = this.element?.querySelector(".form104-columns");
     // "offsetParent" is empty while the columns are hidden because another tab is open.
     if (this.isFitted || !columns?.offsetParent) return;
+    this.setMinHeight(0); // An earlier limit must not get in the way of the new height.
     const needed = parseFloat(getComputedStyle(columns).minHeight);
     const area = columns.parentElement;
     const available = area.clientHeight - parseFloat(getComputedStyle(area).paddingBottom);
@@ -602,7 +605,17 @@ class Form104AgentSheet extends DGAgentSheet {
       this.setPosition({ height: this.element.offsetHeight + needed - available });
     }
     if (checksLeft > 0) requestAnimationFrame(() => this.fitHeight(checksLeft - 1));
-    else this.isFitted = true;
+    else {
+      this.isFitted = true;
+      this.setMinHeight(this.element.offsetHeight);
+    }
+  }
+
+  // The fitted height is also the lowest the window can be dragged. It is measured, so CSS
+  // can't know it in advance: this hands it to the "min-height" rule in styles/layout.css.
+  setMinHeight(pixels) {
+    this.minHeight = pixels;
+    this.element.style.setProperty("--form104-min-height", `${pixels}px`);
   }
 
   // Delta Green calls this when the window's resize corner is double-clicked.
