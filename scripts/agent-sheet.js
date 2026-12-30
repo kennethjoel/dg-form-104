@@ -112,18 +112,20 @@ class Form104AgentSheet extends DGAgentSheet {
     // The width is locked to this. See --form104-width in styles/layout.css.
     position: { width: 920, height: 410 },
     actions: {
-      form104EditAttributes: Form104AgentSheet.openAttributeEditor,
-      form104EditStatistics: Form104AgentSheet.openStatisticEditor,
-      form104EditSkills: Form104AgentSheet.openSkillEditor,
-      form104EditBonds: Form104AgentSheet.openBondEditor,
+      // Each of these opens a small window. Foundry calls actions with "this" set to the sheet.
+      form104EditAttributes() { this.openWindow(Form104AttributeEditor); },
+      form104EditStatistics() { this.openWindow(Form104StatisticEditor); },
+      form104EditSkills() { this.openWindow(Form104SkillEditor); },
+      form104EditBonds() { this.openWindow(Form104BondEditor); },
       form104EditItems: Form104AgentSheet.openItemEditor,
-      form104OpenProject: Form104AgentSheet.openProjectWindow,
-      form104OpenFirstAid: Form104AgentSheet.openFirstAidWindow,
+      form104EditPsychology() { this.openWindow(Form104PsychologyWindow); },
+      form104OpenProject() { this.openWindow(Form104ProjectWindow); },
+      form104OpenFirstAid() { this.openWindow(Form104FirstAidWindow); },
+      form104OpenLandscapes() { this.openWindow(Form104LandscapesWindow); },
+      form104OpenRest() { this.openWindow(Form104RestWindow); },
+      // These change something on the sheet itself.
       form104EditNotes: Form104AgentSheet.toggleNotes,
       form104EditBackground: Form104AgentSheet.toggleBackground,
-      form104EditPsychology: Form104AgentSheet.openPsychologyWindow,
-      form104OpenLandscapes: Form104AgentSheet.openLandscapesWindow,
-      form104OpenRest: Form104AgentSheet.openRestWindow,
       form104ToggleFailed: Form104AgentSheet.toggleFailed,
       form104ToggleZeroSkills: Form104AgentSheet.toggleZeroSkills,
     },
@@ -175,8 +177,8 @@ class Form104AgentSheet extends DGAgentSheet {
   isEditingBackground = false;
   isEditingNotes = false;
 
-  // The open windows for editing items, one for each kind.
-  itemEditors = {};
+  // The small windows that were opened from this sheet, by name. See openWindow.
+  smallWindows = {};
 
   // Collects the values that the templates can use.
   async _prepareContext(options) {
@@ -654,70 +656,55 @@ class Form104AgentSheet extends DGAgentSheet {
     if (item.system.revealed === false && !game.user.isGM) await item.update({ "system.revealed": true });
   }
 
-  // Foundry calls actions with "this" set to the sheet, even though they are static.
-  static openAttributeEditor() {
-    this.attributeEditor ??= new Form104AttributeEditor({ document: this.actor });
-    this.attributeEditor.render({ force: true });
+  // Opens a small window, or brings it to the front if it is already open. Each window is made
+  // once and then kept, so that a second click does not open a copy. "name" is what it is kept under.
+  openWindow(WindowClass, name = WindowClass.name, options = {}) {
+    this.smallWindows[name] ??= new WindowClass({ document: this.actor, ...options });
+    this.smallWindows[name].render({ force: true });
   }
 
-  static openStatisticEditor() {
-    this.statisticEditor ??= new Form104StatisticEditor({ document: this.actor });
-    this.statisticEditor.render({ force: true });
-  }
-
-  static openSkillEditor() {
-    this.skillEditor ??= new Form104SkillEditor({ document: this.actor });
-    this.skillEditor.render({ force: true });
-  }
-
-  static openBondEditor() {
-    this.bondEditor ??= new Form104BondEditor({ document: this.actor });
-    this.bondEditor.render({ force: true });
-  }
-
-  // "itemType" is the kind of item that the clicked pencil belongs to.
+  // One class serves every kind of item. "itemType" is the kind that the clicked pencil belongs to.
   static openItemEditor(event, target) {
     const { itemType } = target.dataset;
-    this.itemEditors[itemType] ??= new Form104ItemEditor({
-      document: this.actor,
-      itemType,
-      id: `{id}-${itemType}`, // Foundry fills in {id}. Two open windows cannot share one.
-    });
-    this.itemEditors[itemType].render({ force: true });
+    // Foundry fills in {id}. Two open windows cannot share one.
+    this.openWindow(Form104ItemEditor, `items-${itemType}`, { itemType, id: `{id}-${itemType}` });
+  }
+}
+
+// What all the small windows share. Each one below "extends" this, so it only has to say what
+// is different: its name ("TITLE"), its template and what it does. Foundry adds the options of
+// both classes together. DocumentSheetV2 redraws the window when the Agent changes.
+class Form104Window extends HandlebarsApplicationMixin(DocumentSheetV2) {
+  static DEFAULT_OPTIONS = {
+    // "form104" is our theme. The first two bring in Delta Green's own Agent sheet styles.
+    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
+    position: { width: 460, height: "auto" },
+    sheetConfig: false,
+  };
+
+  get title() {
+    return `${this.constructor.TITLE}: ${this.document.name}`;
   }
 
-  static openProjectWindow() {
-    this.projectWindow ??= new Form104ProjectWindow({ document: this.actor });
-    this.projectWindow.render({ force: true });
+  async _prepareContext(options) {
+    const context = await super._prepareContext(options);
+    context.actor = this.document;
+    return context;
   }
 
-  static openFirstAidWindow() {
-    this.firstAidWindow ??= new Form104FirstAidWindow({ document: this.actor });
-    this.firstAidWindow.render({ force: true });
-  }
-
-  static openPsychologyWindow() {
-    this.psychologyWindow ??= new Form104PsychologyWindow({ document: this.actor });
-    this.psychologyWindow.render({ force: true });
-  }
-
-  static openLandscapesWindow() {
-    this.landscapesWindow ??= new Form104LandscapesWindow({ document: this.actor });
-    this.landscapesWindow.render({ force: true });
-  }
-
-  static openRestWindow() {
-    this.restWindow ??= new Form104RestWindow({ document: this.actor });
-    this.restWindow.render({ force: true });
+  // What is filled in right now in the fields with these names. A redraw would empty them,
+  // so a window with fields that are not saved yet puts these values back.
+  readFields(...names) {
+    return Object.fromEntries(names.map((name) => [name, this.element?.querySelector(`[name=${name}]`)?.value]));
   }
 }
 
 // The window behind the pencil beside Attributes, for typing in HP, WP and SAN.
-class Form104AttributeEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
+class Form104AttributeEditor extends Form104Window {
+  static TITLE = "Attributes";
+
   static DEFAULT_OPTIONS = {
-    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
-    position: { width: 320, height: "auto" },
-    sheetConfig: false,
+    position: { width: 320 },
     // Saves each value as soon as it is changed.
     form: { handler: Form104AttributeEditor.save, submitOnChange: true, closeOnSubmit: false },
   };
@@ -725,10 +712,6 @@ class Form104AttributeEditor extends HandlebarsApplicationMixin(DocumentSheetV2)
   static PARTS = {
     editor: { template: `${TEMPLATES}/value-editor.hbs` },
   };
-
-  get title() {
-    return `Attributes: ${this.document.name}`;
-  }
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -772,9 +755,7 @@ class Form104AttributeEditor extends HandlebarsApplicationMixin(DocumentSheetV2)
 // The window behind the pencil beside Statistics. It works like the one for attributes,
 // with other rows. Statistics have no maximum here, because inhuman ones can be very high.
 class Form104StatisticEditor extends Form104AttributeEditor {
-  get title() {
-    return `Statistics: ${this.document.name}`;
-  }
+  static TITLE = "Statistics";
 
   get note() {
     return "These are the values before active effects. Changing CHA also shifts every Bond.";
@@ -789,13 +770,11 @@ class Form104StatisticEditor extends Form104AttributeEditor {
   }
 }
 
-// The window behind the pencil beside Training. DocumentSheetV2 redraws it when the Agent changes.
-class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
+// The window behind the pencil beside Training.
+class Form104SkillEditor extends Form104Window {
+  static TITLE = "Training & Custom Skills";
+
   static DEFAULT_OPTIONS = {
-    // "form104" is our theme. The first two bring in Delta Green's own Agent sheet styles.
-    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
-    position: { width: 460, height: "auto" },
-    sheetConfig: false,
     actions: {
       typedSkillAction: runSheetAction,
       specialTrainingAction: runSheetAction,
@@ -806,10 +785,6 @@ class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   static PARTS = {
     editor: { template: `${TEMPLATES}/skill-editor.hbs` },
   };
-
-  get title() {
-    return `Training & Custom Skills: ${this.document.name}`;
-  }
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -824,11 +799,10 @@ class Form104SkillEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
 }
 
 // The window behind the pencil icon on the Bonds tab.
-class Form104BondEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
+class Form104BondEditor extends Form104Window {
+  static TITLE = "Bonds";
+
   static DEFAULT_OPTIONS = {
-    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
-    position: { width: 460, height: "auto" },
-    sheetConfig: false,
     actions: {
       itemAction: runSheetAction,
       clearBondDamage: runSheetAction,
@@ -838,10 +812,6 @@ class Form104BondEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
   static PARTS = {
     editor: { template: `${TEMPLATES}/bond-editor.hbs` },
   };
-
-  get title() {
-    return `Bonds: ${this.document.name}`;
-  }
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -853,11 +823,8 @@ class Form104BondEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
 
 // The windows behind the pencils on the Combat and Equipment tabs. "itemType" is one of
 // ITEM_KINDS, or "unnatural" for tomes and rituals together.
-class Form104ItemEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
+class Form104ItemEditor extends Form104Window {
   static DEFAULT_OPTIONS = {
-    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
-    position: { width: 460, height: "auto" },
-    sheetConfig: false,
     actions: {
       itemAction: runSheetAction,
       browsePack: runSheetAction,
@@ -891,11 +858,11 @@ class Form104ItemEditor extends HandlebarsApplicationMixin(DocumentSheetV2) {
 }
 
 // The window behind the dice on the Bonds tab: projects Sanity loss onto a Bond.
-class Form104ProjectWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+class Form104ProjectWindow extends Form104Window {
+  static TITLE = "Project Sanity Loss";
+
   static DEFAULT_OPTIONS = {
-    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
-    position: { width: 400, height: "auto" },
-    sheetConfig: false,
+    position: { width: 400 },
     // Foundry calls the handler when the button is pressed, after the browser has checked
     // that the fields are filled in. Without it, Foundry would save the fields to the Agent.
     form: { handler: Form104ProjectWindow.project, submitOnChange: false, closeOnSubmit: false },
@@ -905,21 +872,14 @@ class Form104ProjectWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
     project: { template: `${TEMPLATES}/project-window.hbs` },
   };
 
-  get title() {
-    return `Project Sanity Loss: ${this.document.name}`;
-  }
-
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const actor = this.document;
-    context.actor = actor;
     context.bonds = actor.itemTypes.bond.filter((bond) => bond.system.score > 0);
     context.willpower = Number(actor.system.wp.value) || 0;
 
     // The window redraws when the Agent changes. Keep what was already filled in.
-    context.bondId = this.element?.querySelector("[name=bondId]")?.value;
-    context.sanityLost = this.element?.querySelector("[name=sanityLost]")?.value;
-    return context;
+    return Object.assign(context, this.readFields("bondId", "sanityLost"));
   }
 
   // The rule, from the Agent's Handbook: spend 1D4 WP. If at least 1 WP is left, reduce the
@@ -971,11 +931,11 @@ class Form104ProjectWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
 }
 
 // The window behind the Apply First Aid button, on the sheet of the injured Agent.
-class Form104FirstAidWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+class Form104FirstAidWindow extends Form104Window {
+  static TITLE = "First Aid";
+
   static DEFAULT_OPTIONS = {
-    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
-    position: { width: 400, height: "auto" },
-    sheetConfig: false,
+    position: { width: 400 },
     form: { handler: Form104FirstAidWindow.apply, submitOnChange: false, closeOnSubmit: false },
   };
 
@@ -983,15 +943,10 @@ class Form104FirstAidWindow extends HandlebarsApplicationMixin(DocumentSheetV2) 
     firstAid: { template: `${TEMPLATES}/first-aid-window.hbs` },
   };
 
-  get title() {
-    return `First Aid: ${this.document.name}`;
-  }
-
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const actor = this.document;
     const { health, physical } = actor.system;
-    context.actor = actor;
     context.health = health;
     context.healers = this.getHealers();
     context.isDead = health.value <= 0;
@@ -999,10 +954,7 @@ class Form104FirstAidWindow extends HandlebarsApplicationMixin(DocumentSheetV2) 
     context.wasAttempted = physical.firstAidAttempted;
 
     // The window redraws when the Agent changes. Keep what was already filled in.
-    for (const name of ["healerId", "otherSkill", "bonus"]) {
-      context[name] = this.element?.querySelector(`[name=${name}]`)?.value;
-    }
-    return context;
+    return Object.assign(context, this.readFields("healerId", "otherSkill", "bonus"));
   }
 
   // The injured Agent, then every other Agent that belongs to a player.
@@ -1073,11 +1025,10 @@ class Form104FirstAidWindow extends HandlebarsApplicationMixin(DocumentSheetV2) 
 }
 
 // The window behind the Rest button: a normal rest, or one of two kinds of stimulants.
-class Form104RestWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+class Form104RestWindow extends Form104Window {
+  static TITLE = "Rest";
+
   static DEFAULT_OPTIONS = {
-    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
-    position: { width: 460, height: "auto" },
-    sheetConfig: false,
     actions: {
       form104Rest: Form104RestWindow.rest,
       form104Stimulants: Form104RestWindow.takeStimulants,
@@ -1088,13 +1039,8 @@ class Form104RestWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
     rest: { template: `${TEMPLATES}/rest-window.hbs` },
   };
 
-  get title() {
-    return `Rest: ${this.document.name}`;
-  }
-
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
-    context.actor = this.document;
     context.isExhausted = this.document.system.physical.exhausted;
     return context;
   }
@@ -1127,11 +1073,10 @@ class Form104RestWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
 }
 
 // The window behind the pencil beside Psychology, for motivations and disorders.
-class Form104PsychologyWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+class Form104PsychologyWindow extends Form104Window {
+  static TITLE = "Psychology";
+
   static DEFAULT_OPTIONS = {
-    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
-    position: { width: 460, height: "auto" },
-    sheetConfig: false,
     actions: {
       itemAction: runSheetAction,
       form104RemoveDisorder: Form104PsychologyWindow.removeDisorder,
@@ -1143,10 +1088,6 @@ class Form104PsychologyWindow extends HandlebarsApplicationMixin(DocumentSheetV2
     psychology: { template: `${TEMPLATES}/psychology-window.hbs` },
   };
 
-  get title() {
-    return `Psychology: ${this.document.name}`;
-  }
-
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     Object.assign(context, readPsychology(this.document));
@@ -1154,10 +1095,7 @@ class Form104PsychologyWindow extends HandlebarsApplicationMixin(DocumentSheetV2
     context.listId = `${this.id}-disorders`;
 
     // The window redraws when the Agent changes. Keep what was already filled in.
-    for (const name of ["disorder", "replaces"]) {
-      context[name] = this.element?.querySelector(`[name=${name}]`)?.value;
-    }
-    return context;
+    return Object.assign(context, this.readFields("disorder", "replaces"));
   }
 
   static async addDisorder(event, form, formData) {
@@ -1193,27 +1131,17 @@ class Form104PsychologyWindow extends HandlebarsApplicationMixin(DocumentSheetV2
 
 // The window for Delta Green's Impossible Landscapes fields. Without a "handler", Foundry
 // saves the fields to the Agent itself.
-class Form104LandscapesWindow extends HandlebarsApplicationMixin(DocumentSheetV2) {
+class Form104LandscapesWindow extends Form104Window {
+  static TITLE = "Impossible Landscapes";
+
   static DEFAULT_OPTIONS = {
-    classes: ["deltagreen", "agent-sheet", "form104", "form104-editor"],
-    position: { width: 400, height: "auto" },
-    sheetConfig: false,
+    position: { width: 400 },
     form: { submitOnChange: true, closeOnSubmit: false },
   };
 
   static PARTS = {
     landscapes: { template: `${TEMPLATES}/landscapes-window.hbs` },
   };
-
-  get title() {
-    return `Impossible Landscapes: ${this.document.name}`;
-  }
-
-  async _prepareContext(options) {
-    const context = await super._prepareContext(options);
-    context.actor = this.document;
-    return context;
-  }
 }
 
 // Offer the sheet to Foundry and use it by default for Agents. The original stays
