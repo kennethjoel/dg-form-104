@@ -18,20 +18,11 @@ Hooks.once("init", () => {
   });
 });
 
-// Foundry names render hooks after the window's class. These are our own classes,
-// from scripts/agent-sheet.js, so Delta Green's original sheet is left alone. They run
-// when a window opens and each time it updates.
+// Foundry names render hooks after the window's class, and after the classes it "extends".
+// These two are our own, from scripts/agent-sheet.js, so Delta Green's original sheet is left
+// alone. They run when a window opens and each time it updates.
 Hooks.on("renderForm104AgentSheet", addTheme);
-Hooks.on("renderForm104AttributeEditor", addTheme); // The window for typing in HP, WP and SAN.
-Hooks.on("renderForm104StatisticEditor", addTheme); // The window for editing statistics.
-Hooks.on("renderForm104SkillEditor", addTheme); // The skill editing window.
-Hooks.on("renderForm104BondEditor", addTheme); // The Bond editing window.
-Hooks.on("renderForm104ItemEditor", addTheme); // The weapon and armor editing windows.
-Hooks.on("renderForm104ProjectWindow", addTheme); // The window for projecting Sanity loss.
-Hooks.on("renderForm104FirstAidWindow", addTheme); // The First Aid window.
-Hooks.on("renderForm104PsychologyWindow", addTheme); // The window for motivations and disorders.
-Hooks.on("renderForm104LandscapesWindow", addTheme); // The Impossible Landscapes window.
-Hooks.on("renderForm104RestWindow", addTheme); // The rest window.
+Hooks.on("renderForm104Window", addTheme); // Every small window extends Form104Window.
 
 function addTheme(sheet) {
   addToggleButton(sheet);

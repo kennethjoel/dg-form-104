@@ -71,6 +71,19 @@
   --form104-square: 76px;
   --form104-gap: 10px;
 
+  /* The window's width is locked: this is both the most and the least. It is the same as the
+     starting width in scripts/agent-sheet.js, so change both together. */
+  --form104-width: 920px;
+  max-width: var(--form104-width);
+
+  /* Any lower and the tabs with attributes need a scroll bar. That height is measured by
+     fitHeight in scripts/agent-sheet.js. Taller is fine. Foundry shrinks the window to a
+     small bar when it is minimized, so the minimums are off during that. */
+  &:not(.minimizing, .minimized, .maximizing) {
+    min-width: var(--form104-width);
+    min-height: var(--form104-min-height, 0);
+  }
+
   /* One column: tabs, then the header row, then the tab's content. */
   .window-content {
     display: grid;
@@ -521,7 +534,7 @@
     display: none;
   }
 
-  /* "!important" because Foundry or Carolingian UI also colors inputs. The ":not" skips
+  /* "!important" so that no other style for inputs wins from this one. The ":not" skips
      values that Delta Green colors because an effect such as exhaustion changed them. */
   .form104-untrained input.form104-skill-value:not([class*="ae-mod"]) {
     color: var(--form104-text-muted) !important;
@@ -907,7 +920,7 @@
     margin: 0;
   }
 
-  /* "!important" because Foundry or Carolingian UI also colors inputs. */
+  /* "!important" so that no other style for inputs wins from this one. */
   input.form104-penalty {
     --input-background-color: transparent;
     --input-border-color: transparent;
