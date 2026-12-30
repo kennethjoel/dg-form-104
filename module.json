@@ -1,8 +1,8 @@
 {
   "id": "dg-form-104",
   "title": "DG Form 104",
-  "description": "A rearranged Delta Green Agent sheet with dark and light themes, and a compendium of professions.",
-  "version": "0.5.0",
+  "description": "A rearranged Delta Green Agent sheet with dark and light themes, a compendium of professions and random Agents.",
+  "version": "0.6.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"

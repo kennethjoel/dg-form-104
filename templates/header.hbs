@@ -5,6 +5,9 @@
   <div class="form104-field">
     <span class="form104-field-label">Name</span>
     <input type="text" name="name" value="{{actor.name}}" aria-label="Name">
+    {{#if canRandomize}}
+    <a class="form104-button form104-open-random" data-action="form104OpenRandomAgent"><i class="fas fa-dice"></i> Random Agent</a>
+    {{/if}}
   </div>
 
   <div class="form104-field">

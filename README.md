@@ -11,6 +11,8 @@ The sun or moon icon in the sheet's title bar switches between them.
 | `styles/layout.css` | Where things sit on the rearranged sheet and in its small windows. |
 | `scripts/main.js` | The title bar icon, and remembering which theme each player chose. |
 | `scripts/agent-sheet.js` | The rearranged sheet, its lists, such as skills, Bonds and gear, and the small windows. |
+| `scripts/random-agent.js` | Rolls a random Agent and saves it to a blank character. |
+| `scripts/random-lists.js` | The names, relationships and other lists for random Agents. Edit them here. |
 | `scripts/tooltip-text.js` | The wording of the formatted tooltips. Edit the text here. |
 | `styles/tooltips.css` | The look of our formatted tooltips. |
 | `templates/` | The HTML that the sheet and its windows are filled in from. |
@@ -60,6 +62,14 @@ npm run build:packs
 Foundry can change the files in `packs/` just by opening them, which may stop `git pull` from working.
 Close Foundry and run `git restore packs` and then `git clean -fd packs` to put the originals back.
 
+## Random Agents
+
+A blank Agent has a **Random Agent** button beside its name. It suggests statistics, a profession, skills, Bonds and a
+name, and nothing is saved until you press **Use This Agent**. The button is gone once the Agent has a profession, a
+Bond, or any changed statistic or skill, so it can't replace an existing character.
+
+The profession comes from the Professions compendium.
+
 ## Switching back to the original sheet
 
 The rearranged sheet is the default for Agents. To use Delta Green's own for one Agent,
@@ -69,9 +79,10 @@ pick **Form 104 Agent Sheet** in the same place.
 
 ## Scope
 
-- Agent sheet and professions only. NPC, vehicle and item sheets and dialogs keep their usual look.
+- Agent sheet, professions and random Agents only. NPC, vehicle and item sheets and dialogs keep their usual look.
 - Rolls, rules and saved character data are still Delta Green's. The module only shows them differently,
-  with two exceptions that Delta Green's system does not include: projecting Sanity loss onto a Bond, and First Aid.
+  with three exceptions that Delta Green's system does not include: projecting Sanity loss onto a Bond, First Aid and
+  random Agents.
 - The sheet builds on Delta Green's own sheet code (tested against version 2.0.1), so check it
   after each Delta Green update.
 - No build step, except for the compendium. See Professions.
