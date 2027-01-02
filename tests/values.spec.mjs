@@ -1,5 +1,5 @@
 // Statistics, HP, WP and SAN, and resting.
-import { catchRolls, expect, getBox, openWindow, readAgent, setDice, settle, takeLog, test, updateAgent } from "./helpers.mjs";
+import { catchRolls, expect, getBox, openTab, openWindow, readAgent, setDice, settle, takeLog, test, updateAgent } from "./helpers.mjs";
 
 const value = (page, attribute) => page.locator(`.form104-current[data-attribute=${attribute}]`);
 
@@ -160,7 +160,7 @@ test("the Exhausted and Suppressed switches follow the Agent, and nothing moves"
   expect(await readAgent(page, "system.physical.suppressExhaustion")).toBe(true);
 });
 
-test("values use the font for numbers, and Adapted has a frame in the sheet's red", async ({ openSheet }) => {
+test("values use the font for numbers, and Adapted is red at the right edge", async ({ openSheet }) => {
   const page = await openSheet({ exhausted: true });
   const style = (selector, name) =>
     page.locator(selector).first().evaluate((element, name) => getComputedStyle(element)[name], name);
@@ -172,5 +172,20 @@ test("values use the font for numbers, and Adapted has a frame in the sheet's re
     expect(await style(selector, "fontFamily"), selector).toContain("monospace");
   }
   expect(await style(".form104-skill-name", "fontFamily")).not.toContain("monospace");
-  expect(await style(".adapted-label", "borderTopColor")).toBe(await style(".form104-failed", "color"));
+  expect(await style(".adapted-label", "backgroundColor")).toBe("rgb(117, 0, 0)");
+  const box = await getBox(page, ".form104-adaptations");
+  expect(box.right - (await getBox(page, ".adapted-label")).right).toBe(13); // 12 and the border.
+});
+
+test("checkboxes are green on the sheet and in its windows", async ({ openSheet }) => {
+  const page = await openSheet({ landscapes: true });
+  await updateAgent(page, { "system.physical.firstAidAttempted": true, "system.corruption.haveSeenTheYellowSign": true });
+  const isGreen = (checkbox) => expect(checkbox).toHaveCSS("background-color", "rgb(121, 163, 62)");
+  await isGreen(page.getByLabel("Violence 1"));
+  await expect(page.getByLabel("Helplessness 3")).toHaveCSS("background-color", "rgb(43, 43, 43)");
+  await openTab(page, "combat");
+  await isGreen(page.getByLabel("First Aid was attempted"));
+  await openTab(page, "personal");
+  const window = await openWindow(page, "[data-action=form104OpenLandscapes]");
+  await isGreen(window.locator("input[type=checkbox]").first());
 });

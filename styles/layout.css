@@ -20,6 +20,53 @@
     border-radius: var(--form104-radius);
   }
 
+  /* Checkboxes are drawn here from start to finish. Otherwise their color would depend on the
+     browser, on Foundry and on other modules. */
+  input[type="checkbox"] {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--form104-line);
+    background: var(--form104-field);
+    cursor: pointer;
+  }
+
+  input[type="checkbox"]:checked {
+    border-color: var(--form104-accent);
+    background: var(--form104-accent);
+  }
+
+  input[type="checkbox"]:disabled {
+    cursor: default;
+  }
+
+  input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--form104-accent);
+    outline-offset: 1px;
+  }
+
+  /* Removes the symbols that Foundry puts inside a checkbox. */
+  input[type="checkbox"]::before,
+  input[type="checkbox"]::after {
+    content: none;
+  }
+
+  /* The check mark: a white square, cut into shape. */
+  input[type="checkbox"]:checked::before {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    background: white;
+    clip-path: polygon(12% 46%, 0 58%, 38% 94%, 100% 22%, 88% 10%, 38% 69%);
+  }
+
   .form104-heading {
     margin: 0;
     border: none;
@@ -371,7 +418,7 @@
 
   /* The same colors that Delta Green uses for this. */
   .form104-current.form104-breaking-point-hit {
-    background: rgb(117, 0, 0);
+    background: var(--form104-danger-fill);
     color: white;
     font-weight: bold;
   }
@@ -392,7 +439,7 @@
 
   .form104-adaptation {
     display: grid;
-    grid-template-columns: 104px 1fr; /* The line sits below the edge of HP. */
+    grid-template-columns: 104px 1fr;
     flex: 1;
     align-items: center;
     font-size: 12px;
@@ -403,24 +450,23 @@
   }
 
   .form104-adaptation label {
-    text-align: center;
+    padding-left: 12px;
   }
 
   .form104-adaptation > span {
     display: flex;
     align-items: center;
-    align-self: stretch;
     gap: 4px;
-    padding-left: 12px;
-    border-left: 1px solid var(--form104-line);
+    padding: 0 12px;
   }
 
-  /* A red frame, centered in the space to the right of the boxes. */
+  /* A red box at the right edge. */
   .form104-adaptation .adapted-label {
-    margin: 0 auto;
-    padding: 1px 8px;
-    border: 1px solid var(--form104-danger);
+    margin-left: auto;
+    padding: 2px 8px;
     border-radius: var(--form104-radius);
+    background: var(--form104-danger-fill);
+    color: white;
     font-size: 11px;
     font-style: normal;
     font-weight: 600;
@@ -947,10 +993,6 @@
     gap: 6px;
   }
 
-  .form104-split-button input[type="checkbox"] {
-    margin: 0;
-  }
-
   /* Exhausted and Suppressed: a name on the left and a switch on the right. */
   .form104-switch-button {
     position: relative;
@@ -1309,7 +1351,6 @@
   }
 
   .form104-editor-row input[type="checkbox"] {
-    flex: none;
     width: 18px;
     height: 18px;
   }

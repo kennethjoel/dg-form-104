@@ -11,7 +11,8 @@ When one changes, edit its line instead of adding a second one.
 - A pencil sits beside the heading of what it edits, and most open a small window.
 - The width is locked at 920px. The height is free above the fitted starting height. A width of 860 to 920px was tried and dropped.
 - Numbers use a monospace font that the computer already has. Words keep Foundry's font.
-- Exhausted and Suppressed are switches, and Adapted has a red frame.
+- Exhausted and Suppressed are switches, and Adapted is white on dark red, at the right edge.
+- Checkboxes are green. The module draws them itself, so no other module decides their color.
 - New designs use the colors the sheet already has, even when a mockup shows others.
 - Tooltips are opaque, with uppercase headings. Every colored bar fills the width, in the same size and font.
 

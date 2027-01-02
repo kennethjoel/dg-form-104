@@ -25,6 +25,8 @@
   --form104-text-muted: #a3a3a3;
   --form104-line: rgba(255, 255, 255, 0.16);
   --form104-danger: #ff8a8a;
+  /* Behind white text. The same dark red that Delta Green uses for a reached breaking point. */
+  --form104-danger-fill: rgb(117, 0, 0);
 
   /* For numbers. Every digit is equally wide, so they line up like on a terminal. The browser
      uses the first font that the computer has: the first two come with Windows, Menlo with Macs. */
@@ -114,10 +116,6 @@
 
   .tab.effects .effect-header .effect-label {
     text-align: left;
-  }
-
-  .adapted-label {
-    color: var(--form104-danger);
   }
 
   /* ---- Text and buttons ---- */
