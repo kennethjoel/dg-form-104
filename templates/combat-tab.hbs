@@ -57,7 +57,7 @@
           <a class="form104-item-name" data-action="itemAction" data-action-type="edit" data-tooltip-text="{{armor.name}}">{{armor.name}}</a>
           <a class="form104-equipped" {{#if @root.canEdit}}data-action="toggle" data-prop="system.equipped"{{/if}}
             role="checkbox" aria-checked="{{#if armor.system.equipped}}true{{else}}false{{/if}}" aria-label="Equipped: {{armor.name}}"><i class="fas fa-check"></i></a>
-          <span>{{armor.system.protection}}</span>
+          <span class="form104-number">{{armor.system.protection}}</span>
         </li>
         {{else}}
         <li class="form104-no-match">No armor yet.</li>
