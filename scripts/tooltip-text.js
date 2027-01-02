@@ -196,11 +196,11 @@ export const SKILLS_TAB_TEXT = {
   },
   suppressed: {
     name: "Suppressed",
-    description: "A second wind. While this is checked, exhaustion does not lower any rolls.",
+    description: "A second wind. While this is on, exhaustion does not lower any rolls.",
     linesTitle: WORKS,
     lines: [
-      { what: "Stimulants", how: "check it for you until they wear off" },
-      { what: "Normal rest", how: "clears it" },
+      { what: "Stimulants", how: "switch it on until they wear off" },
+      { what: "Normal rest", how: "switches it off" },
     ],
     book: STARTER_BOOK,
     page: 39,

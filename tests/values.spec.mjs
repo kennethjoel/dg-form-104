@@ -1,5 +1,5 @@
 // Statistics, HP, WP and SAN, and resting.
-import { catchRolls, expect, openWindow, readAgent, setDice, settle, takeLog, test, updateAgent } from "./helpers.mjs";
+import { catchRolls, expect, getBox, openWindow, readAgent, setDice, settle, takeLog, test, updateAgent } from "./helpers.mjs";
 
 const value = (page, attribute) => page.locator(`.form104-current[data-attribute=${attribute}]`);
 
@@ -134,4 +134,43 @@ test("someone who can only look can't rest or exhaust the Agent", async ({ openS
   const page = await openSheet({ editable: false, exhausted: true });
   await expect(page.locator(`${OPEN_REST}, [data-action=exhaustAgent]`)).toHaveCount(0);
   await expect(page.locator(".form104-penalty")).toBeDisabled();
+});
+
+test("the Exhausted and Suppressed switches follow the Agent, and nothing moves", async ({ openSheet }) => {
+  const page = await openSheet();
+  const exhausted = page.getByRole("switch", { name: "Exhausted" });
+  const suppressed = page.getByRole("switch", { name: "Suppressed" });
+  const before = await getBox(page, "label.form104-switch-button");
+  await expect(exhausted).not.toBeChecked();
+  await expect(suppressed).toBeDisabled();
+  await updateAgent(page, { "system.physical.exhausted": true });
+  await expect(exhausted).toBeChecked();
+  await expect(suppressed).toBeEnabled();
+  expect(await getBox(page, "label.form104-switch-button")).toEqual(before);
+
+  // The row ends level with the boxes above it, and the penalty stays clear of the switch.
+  const row = await getBox(page, ".form104-condition");
+  expect(before.right).toBeLessThanOrEqual(row.right);
+  const penalty = await getBox(page, ".form104-penalty");
+  expect(penalty.right).toBeLessThanOrEqual((await getBox(page, "[data-action=exhaustAgent] .form104-switch")).left);
+
+  // The keyboard works as on any checkbox.
+  await suppressed.press("Space");
+  await settle(page);
+  expect(await readAgent(page, "system.physical.suppressExhaustion")).toBe(true);
+});
+
+test("values use the font for numbers, and Adapted has a frame in the sheet's red", async ({ openSheet }) => {
+  const page = await openSheet({ exhausted: true });
+  const style = (selector, name) =>
+    page.locator(selector).first().evaluate((element, name) => getComputedStyle(element)[name], name);
+  for (const selector of [
+    ".form104-statistics .form104-current", ".form104-attributes .form104-current", ".max-resource-value",
+    ".form104-breaking-point input", ".form104-skill-value", ".form104-bond-score", ".form104-weapon-row a",
+    ".form104-ammo", ".form104-armor-row .form104-number", ".form104-penalty",
+  ]) {
+    expect(await style(selector, "fontFamily"), selector).toContain("monospace");
+  }
+  expect(await style(".form104-skill-name", "fontFamily")).not.toContain("monospace");
+  expect(await style(".adapted-label", "borderTopColor")).toBe(await style(".form104-failed", "color"));
 });

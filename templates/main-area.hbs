@@ -42,7 +42,7 @@
             <label class="form104-box-label">
               {{localize "DG.Attributes.HP"}}
               {{#if actor.system.health.protection}}
-              <span>({{actor.system.health.protection}} <i class="fas fa-shield-alt"></i>)</span>
+              <span class="form104-number">({{actor.system.health.protection}} <i class="fas fa-shield-alt"></i>)</span>
               {{/if}}
             </label>
             <div class="form104-box-value form104-split">
@@ -121,24 +121,23 @@
       <a class="form104-button" data-action="form104OpenRest" data-tooltip="{{tooltips.rest}}"
         data-tooltip-class="form104-tooltip" data-tooltip-direction="UP">{{localize "DG.Physical.Rest"}}</a>
       {{/if}}
-      {{!-- The space for the penalty is always there, so nothing moves when it appears. --}}
-      <div class="form104-button form104-split-button" data-tooltip="{{tooltips.exhausted}}"
+      {{!-- Two switches. Delta Green asks about Willpower before it exhausts the Agent, so the first
+           one is a link that opens that window. The second is a checkbox made to look the same. --}}
+      <div class="form104-button form104-switch-button" data-tooltip="{{tooltips.exhausted}}"
         data-tooltip-class="form104-tooltip" data-tooltip-direction="UP">
-        <a {{#if canEdit}}data-action="exhaustAgent"{{/if}}>Exhausted</a>
-        <span>
-          {{#if physicalUi.isExhausted}}
-          <input type="number" class="form104-penalty" name="system.physical.exhaustedPenalty"
-            value="{{physicalUi.displayPenalty}}" data-dtype="Number" min="-99" max="0" aria-label="Exhaustion penalty">
-          {{/if}}
-        </span>
+        <a {{#if canEdit}}data-action="exhaustAgent"{{/if}} role="switch"
+          aria-checked="{{#if physicalUi.isExhausted}}true{{else}}false{{/if}}">Exhausted <span class="form104-switch"></span></a>
+        {{#if physicalUi.isExhausted}}
+        <input type="number" class="form104-penalty" name="system.physical.exhaustedPenalty"
+          value="{{physicalUi.displayPenalty}}" data-dtype="Number" min="-99" max="0" aria-label="Exhaustion penalty">
+        {{/if}}
       </div>
-      <label class="form104-button form104-split-button {{#if physicalUi.suppressExhaustionInactive}}form104-disabled{{/if}}"
+      <label class="form104-button form104-switch-button {{#if physicalUi.suppressExhaustionInactive}}form104-disabled{{/if}}"
         data-tooltip="{{tooltips.suppressed}}" data-tooltip-class="form104-tooltip" data-tooltip-direction="UP">
         <span>Suppressed</span>
-        <span>
-          <input type="checkbox" name="system.physical.suppressExhaustion"
-            {{checked physicalUi.suppressExhaustionChecked}} {{disabled physicalUi.suppressExhaustionInputDisabled}}>
-        </span>
+        <input type="checkbox" role="switch" name="system.physical.suppressExhaustion"
+          {{checked physicalUi.suppressExhaustionChecked}} {{disabled physicalUi.suppressExhaustionInputDisabled}}>
+        <span class="form104-switch"></span>
       </label>
     </div>
 
